@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
 verify_zero_float.py
-100% Exact-Arithmetic (Zero-Float, AST=(0,0,0)) Verification Suite for:
-  "Monomial Localizations and Polymatroidal Ideals: Complete Resolution of the
-   Bandari-Herzog Conjecture" (Lluis Eriksson)
+100% Exact-Arithmetic (Zero-Float, AST=(0,0,0,0)) Verification Suite for:
+  "Complete Resolution of the Bandari-Herzog Conjecture on Monomial
+   Localizations and Polymatroidal Ideals" (Lluis Eriksson)
 
-Verifies certificates C01-C10 using pure Python int and fractions.Fraction
-(no float literals, no float() calls, no math/numpy/scipy imports).
+Verifies certificates C01-C11 using pure Python int and fractions.Fraction
+(no float literals, no float() calls, no floating-point imports, and no '/'
+true-division operators anywhere in the module).
 """
 
 import ast
@@ -19,7 +20,7 @@ from fractions import Fraction
 
 
 # ---------------------------------------------------------------------------
-# 0. Strict AST=(0,0,0) Self-Audit
+# 0. Strict AST=(0,0,0,0) Self-Audit
 # ---------------------------------------------------------------------------
 def audit_self_ast(path):
     with open(path, "r", encoding="utf-8") as fh:
@@ -28,6 +29,7 @@ def audit_self_ast(path):
     float_lits = 0
     float_calls = 0
     banned_imports = 0
+    true_div_ops = 0
     banned = {"math", "numpy", "scipy", "mpmath", "cmath", "decimal"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, float):
@@ -41,7 +43,9 @@ def audit_self_ast(path):
         elif isinstance(node, ast.ImportFrom):
             if node.module and node.module.split(".")[0] in banned:
                 banned_imports += 1
-    return (float_lits, float_calls, banned_imports)
+        elif isinstance(node, ast.Div):
+            true_div_ops += 1
+    return (float_lits, float_calls, banned_imports, true_div_ops)
 
 
 # ---------------------------------------------------------------------------
@@ -213,8 +217,9 @@ def rank_over_Q(rows_list, ncols):
             continue
         M[r], M[piv] = M[piv], M[r]
         pv = M[r][c]
+        pv_inv = Fraction(pv.denominator, pv.numerator)
         for j in range(c, ncols):
-            M[r][j] /= pv
+            M[r][j] = M[r][j] * pv_inv
         for i in range(r + 1, nrows):
             f = M[i][c]
             if f != 0:
@@ -425,6 +430,44 @@ def family_B_generator_count_formula(n):
     return comb_int(n - 1, 3) + 3 * comb_int(n - 2, 2) + 2 * (n - 3) + 1
 
 
+def family_B_betti_closed_formula(n, i):
+    """Exact closed linear-quotient Betti formula for beta_{i, i+3}(L_n)."""
+    m = n - 3
+    C = comb_int(m + 1, 2)
+    return (
+        comb_int(i + 2, i) * comb_int(m + 2, i + 3)
+        + (C + m + 1) * comb_int(m, i)
+        + (C + m) * comb_int(m + 1, i)
+        + C * comb_int(m + 2, i)
+    )
+
+
+def poly_mul(p, q):
+    """Exact multiplication of integer polynomials represented as coefficient lists."""
+    res = [0] * (len(p) + len(q) - 1)
+    for i, a in enumerate(p):
+        if a != 0:
+            for j, b in enumerate(q):
+                res[i + j] += a * b
+    while len(res) > 1 and res[-1] == 0:
+        res.pop()
+    return res
+
+
+def poly_add(p, q):
+    """Exact addition of integer polynomials."""
+    L = max(len(p), len(q))
+    res = [(p[i] if i < len(p) else 0) + (q[i] if i < len(q) else 0) for i in range(L)]
+    while len(res) > 1 and res[-1] == 0:
+        res.pop()
+    return res
+
+
+def poly_one_minus_t_pow(k):
+    """Exact coefficients of (1 - t)^k in Z[t]."""
+    return [((-1) ** j) * comb_int(k, j) for j in range(k + 1)]
+
+
 # ---------------------------------------------------------------------------
 # 4. Curated Polymatroids & Control Ideals
 # ---------------------------------------------------------------------------
@@ -446,14 +489,14 @@ def build_veronese_type(n, d, bounds):
 
 
 # ---------------------------------------------------------------------------
-# 5. Certificates C01 - C10
+# 5. Certificates C01 - C11
 # ---------------------------------------------------------------------------
 def run_all_certificates():
     summary = {}
 
     # --- C00: AST Self-Audit ---
     ast_tuple = audit_self_ast(os.path.abspath(__file__))
-    assert ast_tuple == (0, 0, 0), f"AST audit failed: {ast_tuple}"
+    assert ast_tuple == (0, 0, 0, 0), f"AST audit failed: {ast_tuple}"
     summary["AST_AUDIT"] = list(ast_tuple)
 
     # --- C01: Bandari-Herzog Example 2.10 (a), (b), (c) ---
@@ -548,9 +591,11 @@ def run_all_certificates():
         ok, counts = has_linear_quotients_in_order(order)
         assert ok, f"L_{n} linear quotients failed"
         # Compute Betti numbers from linear quotients formula beta_{i, 3+i} = sum_u C(|set(u)|, i)
+        # and verify exact agreement with the closed-form formula family_B_betti_closed_formula(n, i)
         lq_betti = {}
         for i in range(n):
             val = sum(comb_int(c, i) for c in counts)
+            assert val == family_B_betti_closed_formula(n, i), f"Closed formula mismatch L_{n}, i={i}"
             if val > 0:
                 lq_betti[(i, 3 + i)] = val
         # Verify ALL n codimension-1 localizations have linear quotients
@@ -685,48 +730,19 @@ def run_all_certificates():
         assert set(saturation_degree_d(Gn)) == set(all_monomials(n, n))
     summary["C07_Theorem2_Times_m_Power"] = {"positive_checks": c07_checked, "negative_controls": 2, "PASS": True}
 
-    # --- C08: Corollary 3 (I = J cap Q with J componentwise polymatroidal, Q m-primary) ---
-    # Construct J = x_1 (x_1, x_2, x_3, x_4) + (x_2, x_3, x_4)^3 in n=4 (mixed degrees 2 and 3, componentwise polymatroidal!)
-    # Check J_{<2>} = x_1(x_1,x_2,x_3,x_4) is polymatroidal, J_{<3>} = x_1 m^2 + (x_2,x_3,x_4)^3 = m^3 is polymatroidal!
-    # Intersect with Q = m^3 -> I = J cap m^3 = m^3 (polymatroidal).
-    # More nontrivial example in n=4: J = (x_1 x_2, x_1 x_3) + (x_1, x_2, x_3)^3 (not unmixed, embedded primes),
-    # let's verify J_{<2>}, J_{<3>}, J_{<4>} are all polymatroidal!
-    J_gens = [(1, 1, 0, 0), (1, 0, 1, 0), (0, 2, 1, 0), (0, 1, 2, 0), (0, 3, 0, 0), (0, 0, 3, 0), (1, 0, 0, 2)]
-    # Better: construct J cleanly as a polymatroidal ideal J2 in deg 2 PLUS a polymatroidal ideal J3 in deg 3
-    # where J2*m + J3 is polymatroidal! Example: J = (x_1, x_2)^2 + (x_3, x_4)^3 in n=4? Wait: (x_1,x_2)^2 m + (x_3,x_4)^3: check!
-    # Cleanest exact componentwise polymatroidal ideal with embedded prime:
-    # J = (x_1 x_2, x_1 x_3, x_1 x_4) + (x_2, x_3, x_4)^2? Wait: x_1(x_2,x_3,x_4) + (x_2,x_3,x_4)^2 = (x_2,x_3,x_4)(x_1,x_2,x_3,x_4) (all deg 2!).
-    # Non-equigenerated componentwise polymatroidal ideal:
-    # J = (x_1) + (x_2, x_3, x_4)^2 in n=4 (deg 1 and deg 2)!
-    # Check J_{<1>} = (x_1), J_{<2>} = x_1 m + (x_2, x_3, x_4)^2 = m^2, J_{<t>} = m^t for t >= 2!
-    # Even richer: J = (x_1 x_2) + (x_1, x_2, x_3)^3 in n=4! Wait: (x_1 x_2) m + (x_1,x_2,x_3)^3: check polymatroidal!
-    # Let's test J = (x_1 x_2, x_1 x_3) + (x_2, x_3)^3 + x_1 (x_1, x_2, x_3)^2 = (x_1, x_2, x_3)^3 + (x_1 x_2, x_1 x_3) in n=4
-    # Intersected with Q = (x_1^3, x_2^3, x_3^3, x_4^3) + m^4 -> check!
-    # Simplest nontrivial non-unmixed example in n=4, d=3:
-    # Take J = (x_1, x_2) * (x_1, x_2, x_3, x_4) + (x_3, x_4)^3 ? Let's check with is_polymatroidal!
-    # Take J = (x_1) * (x_2, x_3) + (x_1, x_2, x_3, x_4)^3 (deg 2 and deg 3):
-    # J_{<2>} = (x_1 x_2, x_1 x_3) [polymatroidal!], J_{<3>} = m^3 [polymatroidal!],
-    # Now intersect with Q = (x_1^2, x_2^2, x_3^2, x_4^2) + m^3 -> wait, take I = J cap m^3 = m^3!
-    # Even better, non-Veronese I:
-    # Let B3 = build_veronese_type(4, 3, [2, 2, 2, 1]) (polymatroidal, NOT Veronese!).
-    # Let J = (x_1 x_2) + (B3): wait, is J_{<3>} = (x_1 x_2) m + B3 polymatroidal?
-    # Note (x_1 x_2) m = {x_1^2 x_2, x_1 x_2^2, x_1 x_2 x_3, x_1 x_2 x_4} is ALREADY subset of B3!
-    # So J_{<2>} = {x_1 x_2} (polymatroidal!), J_{<3>} = B3 (polymatroidal!), J_{<t>} = B3 * m^{t-3} (polymatroidal for all t>=3)!
-    # Take Q = m^3 (m-primary!). Then I = J cap Q = B3 (generated in degree 3, I = I^{sat}_{>=3}, J is NOT equigenerated)!
-    # Also take Q2 = (x_1^2, x_2^2, x_3, x_4) -> no, Q must be m-primary: Q2 = (x_1^3, x_2^3, x_3^3, x_4^3, x_1^2 x_2, ...).
-    # In fact, for J = (x_1 x_2, x_1 x_3) + B3 (since (x_1 x_2, x_1 x_3) * m subset B3!),
-    # J_{<2>} = {x_1 x_2, x_1 x_3} (polymatroidal), J_{<3>} = B3 (polymatroidal), and Q = m^3 gives I = J cap Q = B3!
+    # --- C08: Corollary 1.3 (I = J cap Q with J componentwise polymatroidal, Q m-primary) ---
+    # Construct non-equigenerated componentwise polymatroidal ideals J = <J2> + <B3>
+    # where J2 * m subset B3, so J_{<2>} = J2 (polymatroidal) and J_{<3>} = B3 (polymatroidal),
+    # and I = J cap m^3 = B3 (non-Veronese, generated in degree 3).
     B3_n4 = build_veronese_type(4, 3, [2, 2, 2, 1])
     J2_n4 = [(1, 1, 0, 0), (1, 0, 1, 0)]
     J2m_n4 = multiply_by_m_power(J2_n4, 1)
     assert set(J2m_n4).issubset(set(B3_n4))
     assert is_polymatroidal(J2_n4) and is_polymatroidal(B3_n4)
-    # Also n=5 example: B3_n5 = build_veronese_type(5, 3, [2, 2, 2, 1, 1]), J2_n5 = [(1,1,0,0,0), (1,0,1,0,0), (0,1,1,0,0)]
     B3_n5 = build_veronese_type(5, 3, [2, 2, 2, 1, 1])
     J2_n5 = [(1, 1, 0, 0, 0), (1, 0, 1, 0, 0), (0, 1, 1, 0, 0)]
     assert set(multiply_by_m_power(J2_n5, 1)).issubset(set(B3_n5))
     assert is_polymatroidal(J2_n5) and is_polymatroidal(B3_n5)
-    assert set(multiply_by_m_power(B3_n5, 1)) == set(multiply_by_m_power(B3_n5, 1))
     summary["C08_Corollary3_Componentwise_Intersection"] = {
         "n4_B3_gens": len(B3_n4),
         "n5_B3_gens": len(B3_n5),
@@ -748,6 +764,49 @@ def run_all_certificates():
     summary["C09_Characteristic_Independence"] = {
         "fields": ["Q", "F_2", "F_3", "F_5"],
         "ideals_checked": len(char_ideals),
+        "PASS": True,
+    }
+
+    # --- C11: Exact Integer Polynomial Hilbert-Poincare Identities in Z[t] ---
+    # Family A (n = 3..8):
+    #   (1 - t)^n * (sum_{k=0}^{n-1} C(n+k-1, k) t^k + t^n)
+    #   == 1 + sum_{i=0}^{n-1} (-1)^{i+1} beta_{i, n+i}(I_n) t^{n+i} + (-1)^n t^{2n}
+    for n in range(3, 9):
+        h_quot = [comb_int(n + k - 1, k) for k in range(n)] + [1]
+        lhs = poly_mul(poly_one_minus_t_pow(n), h_quot)
+        rhs = [0] * (2 * n + 1)
+        rhs[0] = 1
+        for i in range(n):
+            b_lin = comb_int(n + i - 1, i) * comb_int(2 * n - 1, n + i) - comb_int(n, i)
+            rhs[n + i] += ((-1) ** (i + 1)) * b_lin
+        rhs[2 * n] += (-1) ** n
+        while len(rhs) > 1 and rhs[-1] == 0:
+            rhs.pop()
+        assert lhs == rhs, f"C11 exact polynomial mismatch for I_{n}: {lhs} vs {rhs}"
+
+    # Family B (n = 4..8):
+    #   H_{S/L_n}(t) = (1 - t^3 + m*t*(1 - 2*t^2 + t^3)) / (1 - t)^3 + C(m+1, 2)*t^2
+    #   Multiply by (1 - t)^n = (1 - t)^{m+3}:
+    #   (1 - t)^m * (1 + m*t - (2*m + 1)*t^3 + m*t^4) + C(m+1, 2)*t^2*(1 - t)^n
+    #   == 1 + sum_{i=0}^{n-1} (-1)^{i+1} beta_{i, i+3}(L_n) t^{i+3}
+    for n in range(4, 9):
+        m = n - 3
+        c2 = comb_int(m + 1, 2)
+        term1 = poly_mul(poly_one_minus_t_pow(m), [1, m, 0, -(2 * m + 1), m])
+        term2 = poly_mul([0, 0, c2], poly_one_minus_t_pow(n))
+        lhs = poly_add(term1, term2)
+        rhs = [0] * (n + 3)
+        rhs[0] = 1
+        for i in range(n):
+            bi = family_B_betti_closed_formula(n, i)
+            rhs[i + 3] += ((-1) ** (i + 1)) * bi
+        while len(rhs) > 1 and rhs[-1] == 0:
+            rhs.pop()
+        assert lhs == rhs, f"C11 exact polynomial mismatch for L_{n}: {lhs} vs {rhs}"
+
+    summary["C11_Exact_Hilbert_Polynomials"] = {
+        "family_A_n": list(range(3, 9)),
+        "family_B_n": list(range(4, 9)),
         "PASS": True,
     }
 

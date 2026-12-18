@@ -2,6 +2,7 @@
   "AST_AUDIT": [
     0,
     0,
+    0,
     0
   ],
   "C01_BH_Example_2_10": {
@@ -168,5 +169,23 @@
       "F_5"
     ],
     "ideals_checked": 5
+  },
+  "C11_Exact_Hilbert_Polynomials": {
+    "PASS": true,
+    "family_A_n": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "family_B_n": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
   }
 }

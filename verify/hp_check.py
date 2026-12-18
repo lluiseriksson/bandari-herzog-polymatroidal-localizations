@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
 hp_check.py
-50-digit mpmath high-precision verification for:
-  "Monomial Localizations and Polymatroidal Ideals: Complete Resolution of the
-   Bandari-Herzog Conjecture" (Lluis Eriksson)
+50-digit mpmath numerical consistency checks for:
+  "Complete Resolution of the Bandari-Herzog Conjecture on Monomial
+   Localizations and Polymatroidal Ideals" (Lluis Eriksson)
 
-Checks exact Hilbert-Poincare series identities, alternating Betti-sum Euler
-identities, and asymptotic generator density ratios to 50 decimal digits.
+Evaluates the predicted Hilbert-Poincare numerators of Family A (n = 3..8) and
+Family B (n = 4..8) at rational test points to 50 decimal digits (working
+precision 60 digits) and prints 50-digit generator density ratios.
+Exact polynomial Hilbert-Poincare identities in Z[t] are verified independently
+in verify_zero_float.py (Certificate C11).
 """
 
 import mpmath as mp

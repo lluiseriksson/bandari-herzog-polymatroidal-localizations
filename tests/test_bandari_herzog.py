@@ -15,12 +15,12 @@ import verify_zero_float as vzf
 
 def test_ast_zero_float_strict():
     path = os.path.join(REPO_ROOT, "verify", "verify_zero_float.py")
-    assert vzf.audit_self_ast(path) == (0, 0, 0)
+    assert vzf.audit_self_ast(path) == (0, 0, 0, 0)
 
 
 def test_all_zero_float_certificates():
     res = vzf.run_all_certificates()
-    assert res["AST_AUDIT"] == [0, 0, 0]
+    assert res["AST_AUDIT"] == [0, 0, 0, 0]
     for key in [
         "C01_BH_Example_2_10",
         "C02_Family_A",
@@ -30,6 +30,7 @@ def test_all_zero_float_certificates():
         "C07_Theorem2_Times_m_Power",
         "C08_Corollary3_Componentwise_Intersection",
         "C09_Characteristic_Independence",
+        "C11_Exact_Hilbert_Polynomials",
     ]:
         assert res[key]["PASS"] is True
 
@@ -122,3 +123,27 @@ def test_characteristic_independence_all_primes():
     ref = vzf.full_betti_table(G4, char=0)
     for p in (2, 3, 5, 7):
         assert vzf.full_betti_table(G4, char=p) == ref
+
+
+def test_degree_slice_saturation_strictly_weaker():
+    r"""
+    Verify that J = (x_i^2, x_i y_i : 1 <= i <= 3) in K[x_1,x_2,x_3,y_1,y_2,y_3]
+    satisfies J_2 = (J^{sat})_2 while x_1 x_2 x_3 in (J^{sat})_3 \ J.
+    """
+    # Coordinates: (x1, x2, x3, y1, y2, y3)
+    J = [
+        (2, 0, 0, 0, 0, 0),
+        (0, 2, 0, 0, 0, 0),
+        (0, 0, 2, 0, 0, 0),
+        (1, 0, 0, 1, 0, 0),
+        (0, 1, 0, 0, 1, 0),
+        (0, 0, 1, 0, 0, 1),
+    ]
+    assert set(vzf.saturation_degree_d(J)) == set(J)
+    # x1 x2 x3 = (1, 1, 1, 0, 0, 0) is not in J, yet every variable multiple is in J
+    w = (1, 1, 1, 0, 0, 0)
+    assert not vzf.in_ideal(w, J)
+    for k in range(6):
+        wk = list(w)
+        wk[k] += 1
+        assert vzf.in_ideal(tuple(wk), J)
