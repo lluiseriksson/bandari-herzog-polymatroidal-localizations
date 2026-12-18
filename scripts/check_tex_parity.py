@@ -90,6 +90,13 @@ def check_parity():
     for thm in audited_thms:
         assert thm in tab1_body, f"Audited Lean theorem {thm} missing verbatim from Table 1"
 
+    # 5b. Verify exact SHA-256 of certs/zero_float_certificate.json appears in main.tex
+    import hashlib
+    cert_path = os.path.join(REPO_ROOT, "certs", "zero_float_certificate.json")
+    with open(cert_path, "rb") as fh:
+        cert_sha = hashlib.sha256(fh.read()).hexdigest()
+    assert cert_sha in tex, f"Certificate SHA-256 {cert_sha} missing from paper/main.tex"
+
     # 6. If paper/main.pdf exists, check pdftotext for zero en/em-dashes and zero accented author
     pdf_path = os.path.join(REPO_ROOT, "paper", "main.pdf")
     if os.path.exists(pdf_path):

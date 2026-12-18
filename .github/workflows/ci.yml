@@ -25,7 +25,7 @@ jobs:
       - name: Verify SHA256SUMS integrity
         run: sha256sum --check SHA256SUMS
 
-      - name: Layer 2 - Zero-float exact verification (AST=(0,0,0))
+      - name: Layer 2 - Zero-float exact verification (AST=(0,0,0,0))
         run: python3 verify/verify_zero_float.py
 
       - name: Layer 3 - 50-digit mpmath Hilbert-Poincare check
