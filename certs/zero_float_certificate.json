@@ -1,0 +1,172 @@
+{
+  "AST_AUDIT": [
+    0,
+    0,
+    0
+  ],
+  "C01_BH_Example_2_10": {
+    "PASS": true,
+    "ex_a_loc3_degrees": [
+      1,
+      2
+    ],
+    "ex_b_loc24_degrees": [
+      1,
+      2
+    ],
+    "ex_c_betti": {
+      "(0,3)": 9,
+      "(1,4)": 12,
+      "(2,5)": 3,
+      "(2,6)": 1
+    }
+  },
+  "C02_Family_A": {
+    "PASS": true,
+    "data": {
+      "n=3": {
+        "betti_Q_eq_F2": {
+          "(0,3)": 9,
+          "(1,4)": 12,
+          "(2,5)": 3,
+          "(2,6)": 1
+        },
+        "nonlinear_only": {
+          "(2,6)": 1
+        },
+        "num_gens": 9
+      },
+      "n=4": {
+        "betti_Q_eq_F2": {
+          "(0,4)": 34,
+          "(1,5)": 80,
+          "(2,6)": 64,
+          "(3,7)": 16,
+          "(3,8)": 1
+        },
+        "nonlinear_only": {
+          "(3,8)": 1
+        },
+        "num_gens": 34
+      },
+      "n=5": {
+        "critical_31_multidegrees_nonlinear": [
+          [
+            4,
+            10,
+            1
+          ]
+        ],
+        "num_gens": 125
+      }
+    }
+  },
+  "C03_C10_Family_B": {
+    "PASS": true,
+    "data": {
+      "n=4": {
+        "loc24_degrees": [
+          1,
+          2
+        ],
+        "lq_betti": {
+          "(0,3)": 7,
+          "(1,4)": 10,
+          "(2,5)": 5,
+          "(3,6)": 1
+        },
+        "num_gens": 7
+      },
+      "n=5": {
+        "loc24_degrees": [
+          1,
+          2
+        ],
+        "lq_betti": {
+          "(0,3)": 18,
+          "(1,4)": 42,
+          "(2,5)": 39,
+          "(3,6)": 17,
+          "(4,7)": 3
+        },
+        "num_gens": 18
+      },
+      "n=6": {
+        "loc24_degrees": [
+          1,
+          2
+        ],
+        "lq_betti": {
+          "(0,3)": 35,
+          "(1,4)": 111,
+          "(2,5)": 150,
+          "(3,6)": 106,
+          "(4,7)": 39,
+          "(5,8)": 6
+        },
+        "num_gens": 35
+      },
+      "n=7": {
+        "loc24_degrees": [
+          1,
+          2
+        ],
+        "lq_betti": {
+          "(0,3)": 59,
+          "(1,4)": 235,
+          "(2,5)": 416,
+          "(3,6)": 410,
+          "(4,7)": 235,
+          "(5,8)": 74,
+          "(6,9)": 10
+        },
+        "num_gens": 59
+      },
+      "n=8": {
+        "loc24_degrees": [
+          1,
+          2
+        ],
+        "lq_betti": {
+          "(0,3)": 91,
+          "(1,4)": 435,
+          "(2,5)": 951,
+          "(3,6)": 1205,
+          "(4,7)": 945,
+          "(5,8)": 456,
+          "(6,9)": 125,
+          "(7,10)": 15
+        },
+        "num_gens": 91
+      }
+    }
+  },
+  "C04_Lemma1_Equivalence": {
+    "PASS": true,
+    "checked_ideals": 10
+  },
+  "C05_C06_Polymatroid_Catalogue": {
+    "PASS": true,
+    "count": 16
+  },
+  "C07_Theorem2_Times_m_Power": {
+    "PASS": true,
+    "negative_controls": 2,
+    "positive_checks": 30
+  },
+  "C08_Corollary3_Componentwise_Intersection": {
+    "PASS": true,
+    "n4_B3_gens": 13,
+    "n5_B3_gens": 22
+  },
+  "C09_Characteristic_Independence": {
+    "PASS": true,
+    "fields": [
+      "Q",
+      "F_2",
+      "F_3",
+      "F_5"
+    ],
+    "ideals_checked": 5
+  }
+}

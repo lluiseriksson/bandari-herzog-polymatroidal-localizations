@@ -1,0 +1,11 @@
+name = "bandari_herzog"
+version = "0.1.0"
+defaultTargets = ["BandariHerzog", "AuditAxioms"]
+
+[[lean_lib]]
+name = "BandariHerzog"
+leanOptions = { warningAsError = true }
+
+[[lean_lib]]
+name = "AuditAxioms"
+leanOptions = { warningAsError = true }

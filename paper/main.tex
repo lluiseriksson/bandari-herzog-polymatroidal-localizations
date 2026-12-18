@@ -1,0 +1,608 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\mm}{\mathfrak{m}}
+\newcommand{\pp}{\mathfrak{p}}
+\newcommand{\qq}{\mathfrak{q}}
+\newcommand{\PP}{\mathcal{P}}
+\newcommand{\sat}{\mathrm{sat}}
+\newcommand{\reg}{\operatorname{reg}}
+\newcommand{\skel}{\operatorname{skel}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\HH}{\widetilde{H}}
+
+\title{\textbf{Complete Resolution of the Bandari-Herzog Conjecture on Monomial Localizations and Polymatroidal Ideals}}
+\author{Lluis Eriksson\\
+\small Independent Researcher (\texttt{editor@airr.science})}
+\date{December 18, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $K$ be an arbitrary field, let $S = K[x_1,\dots,x_n]$ ($n \ge 1$) be the standard graded polynomial ring with graded maximal ideal $\mm = (x_1,\dots,x_n)$, and let $I \subset S$ be a nonzero monomial ideal. Bandari and Herzog (\emph{Eur.\ J.\ Combin.} 34, 2013, Conjecture~2.9) conjectured that $I$ is polymatroidal if and only if every monomial localization $I(P)$ ($P \in \PP(S)$) has a linear resolution. Previously, this conjecture was established only for squarefree ideals, ideals generated in degree $2$, ideals of height $n-1$, ideals containing at least $n-3$ pure powers, and ideals in $n \le 4$ variables.
+
+We prove the Bandari-Herzog Conjecture unconditionally for all $n \ge 1$, all degrees $d \ge 0$, and every field $K$ regardless of characteristic. In fact, we establish a strictly sharper homological characterization: $I$ is polymatroidal if and only if for every nonempty monomial prime ideal $P \in \PP(S)$, the localization $I(P)$ is generated in a single degree $d_P$ and has no top-dimensional nonlinear syzygy, meaning $\beta_{|P|-1,j}^{S(P)}(I(P)) = 0$ for all $j \ge d_P + |P|$ (equivalently, $I(P) = I(P)^{\sat}_{\ge d_P}$). The proof combines three elementary pillars: (i) an exact upper Koszul hollow-simplex equivalence relating saturation equality to top-degree Betti vanishing; (ii) a self-contained discrete polymatroid duality via exchange-graph transitivity, tight-set lattice closure, and the upper-set prime-power characterization; and (iii) a supermodular gluing theorem reconstructing the global rank function from codimension-$1$ localizations. As immediate consequences, we also resolve unconditionally for all $n \ge 1$, $d \ge 0$, and $r \ge 1$ both Bandari and Herzog's stability problem~$(*)$ (studied for $n \le 4$ by Bandari in 2024: if $I$ is generated in degree $d$ with $I = I^{\sat}_{\ge d}$ and $I\mm^r$ is polymatroidal, then $I$ is polymatroidal) and their primary-intersection criterion for componentwise polymatroidal ideals without unmixedness hypotheses. Finally, we prove sharpness of every hypothesis in all dimensions via two explicit infinite families: $I_n$ ($n \ge 3$), whose proper localizations are all $(1)$ and whose syzygies are linear through homological degree $n-2$ with unique nonlinear Betti number $\beta_{n-1,2n}^S(I_n) = 1$, and $L_n$ ($n \ge 4$), which together with all $n$ codimension-$1$ localizations admits explicit linear quotients yet fails single-degree generation at codimension~$2$. The entire discrete polymatroid, supermodular gluing, saturation-induction, hollow-simplex, and non-polymatroidality core is formally verified universally across all $n$ and $d$ in pure-\texttt{Init} Lean~4.36.0 (19 exported theorems using only standard axioms \texttt{propext} and \texttt{Quot.sound}, zero \texttt{Classical.choice}, zero \texttt{sorry}), complemented by zero-float exact rational and finite-field certificates and 50-digit Hilbert-Poincar\'e checks.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Polymatroidal ideals form one of the most rigid and fertile classes of monomial ideals in combinatorial commutative algebra. Introduced and developed by Herzog and Hibi \cite{HH2002,HH2011} and Conca and Herzog \cite{CH2003}, a nonzero monomial ideal $I \subset S = K[x_1,\dots,x_n]$ over a field $K$ is \emph{polymatroidal} if it is generated in a single degree $d \ge 0$ and its minimal monomial generator exponent set $G(I) \subset \NN^n$ satisfies the discrete polymatroid exchange axiom: for all $u,v \in G(I)$ and every $i \in [n] := \{1,\dots,n\}$ with $u_i > v_i$, there exists $j \in [n]$ with $u_j < v_j$ such that $u - e_i + e_j \in G(I)$. Here $e_i$ denotes the $i$-th standard basis vector of $\NN^n$.
+
+Three classical properties make polymatroidal ideals central to homological commutative algebra: (i) every power of a polymatroidal ideal is polymatroidal \cite{CH2003}; (ii) every polymatroidal ideal has linear quotients in reverse lexicographic order \cite{HT2002} and hence admits a linear resolution over every field $K$ \cite{CH2003}; and (iii) every monomial localization $I(P)$ of a polymatroidal ideal at a monomial prime ideal $P \in \PP(S)$ is again polymatroidal \cite{HRV2013,BH2013}.
+
+In their foundational paper, Bandari and Herzog \cite{BH2013} asked whether property~(iii) combined with linear resolutions characterizes polymatroidal ideals. They proved that a nonzero monomial ideal $I$ is polymatroidal if and only if every colon ideal $I : u$ ($u$ a monomial) has a linear resolution, or even merely is generated in a single degree \cite[Theorem~1.1]{BH2013}. For squarefree ideals, colon ideals by squarefree monomials coincide with monomial localizations, yielding a complete characterization of matroidal ideals \cite[Corollary~1.2]{BH2013}. For general non-squarefree monomial ideals, however, monomial localizations $I(P)$ form a strictly smaller collection than colon ideals $I : u$, and requiring only that every $I(P)$ be generated in a single degree does not suffice (as illustrated by $I_3 = \langle u \in \Delta_3 : u \neq (1,1,1)\rangle$, \cite[Example~2.10(c)]{BH2013}). Based on special cases and computation, Bandari and Herzog formulated the following conjecture.
+
+\begin{quote}
+\textbf{Bandari-Herzog Conjecture} (\cite[Conjecture~2.9]{BH2013}). \emph{A nonzero monomial ideal $I \subset S = K[x_1,\dots,x_n]$ is polymatroidal if and only if $I(P)$ has a linear resolution for all monomial prime ideals $P \in \PP(S)$.}
+\end{quote}
+
+Prior to the present work, affirmative answers were obtained only under strong structural restrictions using ad hoc arguments for each case:
+\begin{itemize}
+\item Bandari and Herzog \cite{BH2013}: squarefree ideals (Corollary~1.2), ideals generated in degree~$2$ (Proposition~2.1), ideals containing at least $n-1$ pure powers (Proposition~2.4), ideals in $n \le 3$ variables (Corollary~2.5 and Proposition~2.7), and ideals without embedded primes having either $|\operatorname{Ass}(S/I)| \le 3$ or $\operatorname{height}(I) = n-1$ (Proposition~2.8).
+\item Mafi and Naderi \cite{MN2021}: ideals of height $n-1$ (removing the unmixedness assumption), ideals containing at least $n-3$ pure powers, and ideals in $n \le 4$ variables.
+\item Bandari \cite{Bandari2024}: the companion stability statement~$(*)$ of \cite{BH2013} (asking whether $I\mm$ polymatroidal and $I$ having a linear resolution force $I$ to be polymatroidal) was established only when $I\mm$ satisfies the strong exchange property or when $n \le 4$.
+\end{itemize}
+
+\subsection{Main Results}
+\label{subsec:main_results}
+
+We resolve the Bandari-Herzog Conjecture and its companion problems completely and unconditionally in all dimensions $n \ge 1$, all degrees $d \ge 0$, and over every field $K$. Throughout, for each subset $A \subseteq [n]$ we write $\pp_A := (x_i : i \in A) \in \PP(S)$ (so $\pp_{[n]} = \mm$ and $\pp_\emptyset = (0)$), $S_A := K[x_i : i \in A]$, and $I(\pp_A) \subseteq S_A$ for the monomial localization obtained from $I$ by setting $x_j \mapsto 1$ for all $j \in [n] \setminus A$. Note that for any nonzero monomial ideal $I$, $I(\pp_\emptyset) = (1) = K$ trivially has a $0$-linear resolution, and the unit ideal $(1)$ is polymatroidal of degree~$0$ with $G((1)) = \{\mathbf{0}\}$.
+
+\begin{theorem}[Complete and Sharpened Resolution of Bandari-Herzog Conjecture~2.9]
+\label{thm:main}
+Let $K$ be an arbitrary field, $n \ge 1$, and let $I \subset S = K[x_1,\dots,x_n]$ be a nonzero monomial ideal. The following four conditions are equivalent:
+\begin{enumerate}
+\item[(1)] $I$ is polymatroidal.
+\item[(2)] For every monomial prime ideal $P \in \PP(S)$, the monomial localization $I(P)$ has a linear resolution over $K$.
+\item[(3)] For every nonempty monomial prime ideal $P = \pp_A \in \PP(S)$ ($A \neq \emptyset$), the localization $I(P)$ is generated in a single degree $d_P \ge 0$ and satisfies $\beta_{|A|-1,j}^{S_A}(I(P)) = 0$ for all $j \ge d_P + |A|$ over $K$.
+\item[(4)] For every nonempty subset $A \subseteq [n]$, $I(\pp_A)$ is generated in a single degree $d_A \ge 0$ and satisfies the degree-$d_A$ saturation equality $I(\pp_A) = I(\pp_A)^{\sat}_{\ge d_A}$ in $S_A$ (equivalently, $I(\pp_A) = (I(\pp_A) : \mm_A)_{\ge d_A}$, where $\mm_A = (x_i : i \in A) \subset S_A$).
+\end{enumerate}
+In particular, Bandari-Herzog Conjecture~2.9 holds unconditionally for all $n \ge 1$, all degrees $d \ge 0$, and every field $K$ regardless of characteristic.
+\end{theorem}
+
+The key mechanism behind Theorem~\ref{thm:main} is remarkably transparent: at the inductive step from $n-1$ to $n$ variables, every codimension-$1$ localization $I(\pp_{[n]\setminus\{k\}})$ is polymatroidal by induction and therefore admits an exact prime-power (upper-set) description governed by its lower-bound function $\tau_k(A) = \min_{v \in G(I(\pp_{[n]\setminus\{k\}}))} v(A)$. We prove that $\tau_k(A)$ is independent of $k \notin A$ and equals $d_A := \min_{u \in G(I)} u(A)$. Supermodularity of $A \mapsto d_A$ then glues automatically across all $2^n$ subsets: pairs with $A_1 \cup A_2 \subsetneq [n]$ inherit supermodularity from any single codimension-$1$ localization $k \notin A_1 \cup A_2$, while pairs with $A_1 \cup A_2 = [n]$ satisfy $d_{A_1} + d_{A_2} \le d + d_{A_1 \cap A_2}$ directly by evaluating at any generator $u \in G(I)$ attaining $u(A_1 \cap A_2) = d_{A_1 \cap A_2}$. Finally, top-syzygy vanishing $\beta_{n-1,j}^S(I) = 0$ ($j \ge d + n$) forces $I = I^{\sat}_{\ge d} = (\bigcap_{k=1}^n I(\pp_{[n]\setminus\{k\}}) S)_{\ge d}$, identifying $G(I)$ exactly with the integral base set $B(\rho)$ of the submodular rank function $\rho(B) = d - d_{[n]\setminus B}$.
+
+This gluing theorem immediately yields unconditional all-dimension resolutions of both companion open problems raised in \cite{BH2013} and studied in \cite{Bandari2024}.
+
+\begin{theorem}[Unconditional Resolution of Bandari-Herzog $(*)$ and Bandari 2024]
+\label{thm:times_m}
+Let $K$ be an arbitrary field, $n \ge 1$, and let $I \subset S = K[x_1,\dots,x_n]$ be a nonzero monomial ideal generated in a single degree $d \ge 0$ such that $\beta_{n-1,j}^S(I) = 0$ for all $j \ge d + n$ (equivalently, $I = I^{\sat}_{\ge d}$; in particular, whenever $I$ has a linear resolution). If $I\mm^r$ is polymatroidal for some integer $r \ge 1$, then $I$ is polymatroidal.
+\end{theorem}
+
+\begin{corollary}[Primary Intersection with Componentwise Polymatroidal Ideals]
+\label{cor:comp_inter}
+Let $I = J \cap Q \subset S = K[x_1,\dots,x_n]$ be a nonzero monomial ideal generated in a single degree $d \ge 0$ with $I = I^{\sat}_{\ge d}$ (in particular, if $I$ has a linear resolution). If $J \subset S$ is componentwise polymatroidal and $Q \subset S$ is an $\mm$-primary monomial ideal, then $I$ is polymatroidal.
+\end{corollary}
+
+Finally, we show that neither the homological degree $n-1$ in Theorem~\ref{thm:main}(3) nor the depth of the localization hierarchy (testing beyond codimension~$1$) can be relaxed in any dimension.
+
+\begin{theorem}[All-Dimension Sharpness of Homological Degree and Localization Depth]
+\label{thm:sharpness}
+Let $K$ be an arbitrary field.
+\begin{enumerate}
+\item[(a)] \textbf{Sharpness of top homological degree ($n \ge 3$).} For every $n \ge 3$, let $I_n \subset S = K[x_1,\dots,x_n]$ be the monomial ideal generated by all monomials of degree $n$ except $x_1 x_2 \cdots x_n$, so $|G(I_n)| = \binom{2n-1}{n} - 1$. Then $I_n$ is not polymatroidal, every proper monomial localization $I_n(\pp_A)$ ($A \subsetneq [n]$) equals $(1)$ (hence is polymatroidal), and the complete graded Betti table of $I_n$ over $K$ is
+\begin{equation}
+\label{eq:In_betti}
+\beta_{i,n+i}^S(I_n) = \binom{n+i-1}{i}\binom{2n-1}{n+i} - \binom{n}{i} \quad (0 \le i \le n-1), \qquad \beta_{n-1,2n}^S(I_n) = 1,
+\end{equation}
+with all other $\beta_{i,j}^S(I_n) = 0$. In particular, $I_n$ has purely linear syzygies through homological degree $n-2$ and fails linearity solely at the top homological degree $i = n-1$ in multidegree $(2,2,\dots,2)$.
+\item[(b)] \textbf{Sharpness of codimension-$2$ localizations ($n \ge 4$).} For every $n \ge 4$, partition the variables into $Y = \{x_1, x_5, \dots, x_n\}$ ($m := |Y| = n - 3 \ge 1$) and $\{x_2, x_3, x_4\}$, let $\qq := (Y)$, and define the degree-$3$ monomial ideal
+\begin{equation}
+\label{eq:Ln_def}
+L_n := \qq^3 + \qq^2(x_2,x_3,x_4) + \qq(x_2 x_3, x_3 x_4) + (x_2 x_3 x_4) \subset S,
+\end{equation}
+which has $|G(L_n)| = \binom{n-1}{3} + 3\binom{n-2}{2} + 2(n-3) + 1$ minimal generators (reducing to \cite[Example~2.10(b)]{BH2013} at $n = 4$). Then $L_n$ and all $n$ codimension-$1$ localizations $L_n(\pp_{[n]\setminus\{k\}})$ ($1 \le k \le n$) have linear quotients (hence linear resolutions over every field $K$), yet $L_n$ is not polymatroidal and its codimension-$2$ localization $L_n(\pp_{[n]\setminus\{2,4\}}) = \qq^2 + (x_3)$ is not generated in a single degree.
+\end{enumerate}
+\end{theorem}
+
+The paper is organized as follows. Section~\ref{sec:koszul} proves the exact equivalence between top-syzygy vanishing and saturation equality via the upper Koszul hollow-simplex obstruction (Lemma~\ref{lem:koszul_sat}). Section~\ref{sec:polymatroid} provides a completely self-contained, elementary treatment of the discrete polymatroid equivalences (exchange-graph transitivity, Edmonds' base-exchange theorem, submodularity of $\rho_B$, and the upper-set prime-power characterization). Section~\ref{sec:main_proof} proves the supermodular gluing lemma, Theorem~\ref{thm:main}, Theorem~\ref{thm:times_m}, and Corollary~\ref{cor:comp_inter}. Section~\ref{sec:sharpness} proves Theorem~\ref{thm:sharpness}. Section~\ref{sec:verification} summarizes our five-layer formal and exact-arithmetic verification suite, with full reproducibility details in Appendix~\ref{app:repro}.
+
+\section{The Upper Koszul Hollow-Simplex Obstruction}
+\label{sec:koszul}
+
+For a vector $u = (u_1,\dots,u_n) \in \NN^n$ and a subset $S \subseteq [n]$, we write $\mathbf{x}^u := x_1^{u_1}\cdots x_n^{u_n}$, $|u| := \sum_{i=1}^n u_i$, $u(S) := \sum_{i \in S} u_i$, and $e_S := \sum_{i \in S} e_i$. We write $u \le v$ for coordinatewise inequality ($u_i \le v_i$ for all $i \in [n]$), and $\mathbf{1} := e_{[n]} = (1,\dots,1)$. For a monomial ideal $I \subset S$, we identify $I$ with the upper set of exponent vectors $\{u \in \NN^n : \mathbf{x}^u \in I\}$ and denote its unique minimal generator set by $G(I) \subset \NN^n$. Its saturation with respect to $\mm$ is $I^{\sat} := (I : \mm^\infty) = \{f \in S : \exists N \ge 1,\; \mm^N f \subseteq I\}$, which is again a monomial ideal.
+
+For any multidegree $\mathbf{a} \in \NN^n$, recall the \emph{upper Koszul simplicial complex} of $I$ at $\mathbf{a}$ \cite[Theorem~1.34 and Theorem~5.11]{MS2005}:
+\[
+K^{\mathbf{a}}(I) := \bigl\{ F \subseteq [n] : e_F \le \mathbf{a} \text{ and } \mathbf{x}^{\mathbf{a} - e_F} \in I \bigr\}.
+\]
+Its multigraded Betti numbers over any field $K$ are given by Hochster's upper Koszul formula \cite[Theorem~1.34]{MS2005}:
+\begin{equation}
+\label{eq:koszul_formula}
+\beta_{i,\mathbf{a}}^S(I) = \dim_K \HH_{i-1}\bigl(K^{\mathbf{a}}(I); K\bigr) \qquad (\forall i \ge 0,\; \forall \mathbf{a} \in \NN^n),
+\end{equation}
+where $\HH_{-1}(\{\emptyset\}; K) \cong K$ and $\HH_{-1}(\emptyset; K) = 0$. The total graded Betti numbers are $\beta_{i,j}^S(I) = \sum_{|\mathbf{a}|=j} \beta_{i,\mathbf{a}}^S(I)$. Recall also that if $I$ is generated in a single degree $d \ge 0$, then $I$ has a $d$-linear resolution if and only if $\beta_{i,j}^S(I) = 0$ for all $i \ge 0$ and all $j \neq d + i$ (in particular, $\beta_{n-1,j}^S(I) = 0$ for all $j \ge d + n$).
+
+We first record the elementary homological rigidity of the top reduced homology group on an $n$-element vertex set.
+
+\begin{lemma}[Top Reduced Homology on $n$ Vertices]
+\label{lem:top_homology}
+Let $n \ge 2$, let $K$ be any field, and let $\Delta$ be a simplicial complex on vertex set $[n]$. Then $\HH_{n-2}(\Delta; K) \neq 0$ if and only if $\Delta = \partial \Delta^{n-1} := 2^{[n]} \setminus \{[n]\}$, in which case $\dim_K \HH_{n-2}(\Delta; K) = 1$.
+\end{lemma}
+
+\begin{proof}
+Consider the augmented chain complex of $\Delta$ over $K$ in degrees $n-1$, $n-2$, and $n-3$:
+\[
+0 \longrightarrow C_{n-1}(\Delta) \xrightarrow{\;\partial_{n-1}\;} C_{n-2}(\Delta) \xrightarrow{\;\partial_{n-2}\;} C_{n-3}(\Delta),
+\]
+where for $n = 2$ we have $C_{-1}(\Delta) = K\cdot \emptyset$ (assuming $\emptyset \in \Delta$; if $\Delta = \emptyset$, then $C_0(\Delta) = 0$ and $\HH_0(\Delta; K) = 0$). Writing $F_k := [n] \setminus \{k\}$ for $k \in [n]$, the chain group $C_{n-2}(\Delta)$ has basis $\{F_k : F_k \in \Delta\}$. Let $z = \sum_{F_k \in \Delta} c_k F_k \in \ker(\partial_{n-2})$ ($c_k \in K$, setting $c_k = 0$ if $F_k \notin \Delta$). For any pair $1 \le r < s \le n$, the $(n-3)$-face $[n] \setminus \{r, s\}$ appears in $\partial_{n-2}(F_k)$ only for $k = r$ (where $s$ sits in position $s - 1$ of $F_r$, contributing $(-1)^{s-2} c_r$) and for $k = s$ (where $r$ sits in position $r$ of $F_s$, contributing $(-1)^{r-1} c_s$). Vanishing of the coefficient of $[n]\setminus\{r,s\}$ in $\partial_{n-2}(z)$ forces
+\[
+(-1)^{s-2} c_r + (-1)^{r-1} c_s = 0 \iff c_s = (-1)^{s-r} c_r \qquad (\forall\, 1 \le r < s \le n).
+\]
+(For $n = 2$, $r = 1, s = 2$, the augmented boundary $\partial_0(c_1 \{2\} + c_2 \{1\}) = (c_1 + c_2)\emptyset = 0$ gives the identical relation $c_2 = -c_1 = (-1)^{2-1} c_1$.) Hence every nonzero cycle $z \in \ker(\partial_{n-2})$ has $c_k = (-1)^{k-1} c_1 \neq 0$ for all $k \in [n]$, which requires $\partial\Delta^{n-1} \subseteq \Delta$ and proves $\dim_K \ker(\partial_{n-2}) = 1$ with generator $\partial_{n-1}([n]) = \sum_{k=1}^n (-1)^{k-1} F_k$. If $[n] \in \Delta$, then $\im(\partial_{n-1}) = \ker(\partial_{n-2})$ and $\HH_{n-2}(\Delta; K) = 0$. If $[n] \notin \Delta$ and $\partial\Delta^{n-1} \subseteq \Delta$, then $\Delta = \partial\Delta^{n-1}$, $C_{n-1}(\Delta) = 0$, and $\dim_K \HH_{n-2}(\Delta; K) = 1$.
+\end{proof}
+
+\begin{lemma}[Hollow-Simplex Saturation Equivalence]
+\label{lem:koszul_sat}
+Let $K$ be an arbitrary field, $n \ge 1$, and let $I \subset S = K[x_1,\dots,x_n]$ be a nonzero monomial ideal generated in a single degree $d \ge 0$. Let $I^{\sat}_{\ge d}$ and $(I : \mm)_{\ge d}$ denote the ideals generated by all monomials of degree at least $d$ in $I^{\sat}$ and $(I : \mm)$, respectively. The following three conditions are equivalent:
+\begin{enumerate}
+\item[(a)] $I = I^{\sat}_{\ge d}$;
+\item[(b)] $I = (I : \mm)_{\ge d}$;
+\item[(c)] $\beta_{n-1,j}^S(I) = 0$ for all $j \ge d + n$.
+\end{enumerate}
+In particular, if $I$ has a $d$-linear resolution, then $I = I^{\sat}_{\ge d}$.
+\end{lemma}
+
+\begin{proof}
+We first dispose of the boundary cases $d = 0$ and $n = 1$. If $d = 0$, then $I = S = (1)$, so $I^{\sat} = (I : \mm) = S$, whence (a) and (b) hold; moreover $\beta_{0,j}^S(S) = 0$ for all $j \ge 1$ and $\beta_{i,j}^S(S) = 0$ for all $i \ge 1$, so (c) holds as well. If $n = 1$ and $d \ge 1$, then $I = (x_1^d)$, so $I^{\sat} = (1)$, $(I : (x_1)) = (x_1^{d-1})$, $I^{\sat}_{\ge d} = (I : (x_1))_{\ge d} = (x_1^d) = I$, and $\beta_{0,j}^S((x_1^d)) = 0$ for all $j \ge d + 1$, so (a), (b), and (c) all hold.
+
+Assume now that $n \ge 2$ and $d \ge 1$. Since $I \subseteq (I : \mm)_{\ge d} \subseteq I^{\sat}_{\ge d}$, the implication (a)~$\Rightarrow$~(b) is immediate.
+
+\emph{(b)~$\Rightarrow$~(a):} Suppose for contradiction that $I \subsetneq I^{\sat}_{\ge d}$. Choose a monomial $\mathbf{x}^w \in I^{\sat} \setminus I$ with $|w| \ge d$. Because $\mathbf{x}^w \in (I : \mm^\infty)$, there exists $N \ge 1$ with $\mm^N \mathbf{x}^w \subseteq I$, so the set of monomials $\mathbf{x}^{w'} \in I^{\sat} \setminus I$ divisible by $\mathbf{x}^w$ is finite and nonempty. Choose such a monomial $\mathbf{x}^{w'} \in I^{\sat} \setminus I$ of maximal total degree $|w'| \ge |w| \ge d$. Then $\mathbf{x}^{w'} \notin I$, whereas $x_i \mathbf{x}^{w'} \in I$ for every $i \in [n]$ by maximality of $|w'|$. Hence $\mathbf{x}^{w'} \in (I : \mm)_{\ge d} \setminus I$, contradicting~(b).
+
+\emph{(c)~$\Rightarrow$~(b):} Suppose $\mathbf{x}^{w'} \in (I : \mm)_{\ge d} \setminus I$, so $|w'| \ge d$, $\mathbf{x}^{w'} \notin I$, and $x_i \mathbf{x}^{w'} \in I$ for every $i \in [n]$. Set $\mathbf{a} := w' + \mathbf{1} \in \NN^n$, which satisfies $|\mathbf{a}| = |w'| + n \ge d + n$ and $a_i \ge 1$ for all $i \in [n]$. In $K^{\mathbf{a}}(I)$, we have $\mathbf{a} - e_{[n]} = w' \notin I$, so $[n] \notin K^{\mathbf{a}}(I)$. For every proper subset $F \subsetneq [n]$, pick any $i \in [n] \setminus F$; then $\mathbf{a} - e_F \ge w' + e_i \in I$, so $F \in K^{\mathbf{a}}(I)$. Thus $K^{\mathbf{a}}(I) = \partial\Delta^{n-1}$. By~\eqref{eq:koszul_formula} and Lemma~\ref{lem:top_homology}, $\beta_{n-1,\mathbf{a}}^S(I) = \dim_K \HH_{n-2}(\partial\Delta^{n-1}; K) = 1$, whence $\beta_{n-1,|\mathbf{a}|}^S(I) \ge 1$ with $|\mathbf{a}| \ge d + n$, contradicting~(c).
+
+\emph{(b)~$\Rightarrow$~(c):} Suppose $\beta_{n-1,j}^S(I) \neq 0$ for some $j \ge d + n$. By~\eqref{eq:koszul_formula}, there exists $\mathbf{a} \in \NN^n$ with $|\mathbf{a}| = j \ge d + n$ such that $\HH_{n-2}(K^{\mathbf{a}}(I); K) \neq 0$. By Lemma~\ref{lem:top_homology}, $K^{\mathbf{a}}(I) = \partial\Delta^{n-1}$. Because $n \ge 2$, every coordinate $i \in [n]$ belongs to at least one $(n-1)$-subset $F_k = [n]\setminus\{k\} \in K^{\mathbf{a}}(I)$ ($k \neq i$), so $a_i \ge 1$ for all $i \in [n]$. Define $w' := \mathbf{a} - \mathbf{1} \in \NN^n$. Then $|w'| = |\mathbf{a}| - n \ge d$, $\mathbf{x}^{w'} = \mathbf{x}^{\mathbf{a} - e_{[n]}} \notin I$ (since $[n] \notin K^{\mathbf{a}}(I)$), and $x_k \mathbf{x}^{w'} = \mathbf{x}^{\mathbf{a} - e_{F_k}} \in I$ for every $k \in [n]$ (since $F_k \in K^{\mathbf{a}}(I)$). Hence $\mathbf{x}^{w'} \in (I : \mm)_{\ge d} \setminus I$, contradicting~(b).
+
+Finally, if $I$ has a $d$-linear resolution, then $\beta_{i,j}^S(I) = 0$ whenever $j \neq d + i$; setting $i = n - 1$ gives~(c) and therefore~(a).
+\end{proof}
+
+\begin{remark}
+In terms of local cohomology, $H^0_\mm(S/I) = I^{\sat}/I$, so condition~(a) of Lemma~\ref{lem:koszul_sat} is also equivalent to $H^0_\mm(S/I)_{\ge d} = 0$, i.e., $\operatorname{end}(H^0_\mm(S/I)) \le d - 1$. The upper Koszul proof above is completely elementary and characteristic-free, and its combinatorial core (producing $w'$ with $K^{w'+\mathbf{1}}(I) = \partial\Delta^{n-1}$) is formalized universally in Lean~4.36.0 as \texttt{koszul\_hollow\_simplex\_witness}.
+\end{remark}
+
+\section{Self-Contained Discrete Polymatroid Duality}
+\label{sec:polymatroid}
+
+To make our proof completely transparent and directly matched to our Lean~4.36.0 formalization, we establish the discrete polymatroid equivalences needed for Section~\ref{sec:main_proof} directly from the exchange axiom, following Edmonds' polyhedral framework \cite{Edmonds1970,HH2002,Schrijver2003} via short constructive proofs.
+
+Fix $n \ge 1$ and $d \ge 0$, and let $\Delta_d := \{u \in \NN^n : |u| = d\}$. For a nonempty finite subset $B \subseteq \Delta_d$, define its \emph{upper rank function} $\rho_B : 2^{[n]} \to \NN$ and \emph{lower bound function} $\tau_B : 2^{[n]} \to \NN$ by
+\[
+\rho_B(S) := \max_{u \in B} u(S), \qquad \tau_B(S) := \min_{u \in B} u(S) \qquad (S \subseteq [n]).
+\]
+Since $u(S) + u([n]\setminus S) = |u| = d$ for every $u \in B$, we have the exact duality identity
+\begin{equation}
+\label{eq:rho_tau}
+\rho_B(S) + \tau_B([n] \setminus S) = d \qquad (\forall S \subseteq [n]),
+\end{equation}
+together with $\rho_B(\emptyset) = \tau_B(\emptyset) = 0$ and $\rho_B([n]) = \tau_B([n]) = d$. Recall that a set function $f : 2^{[n]} \to \NN$ is \emph{submodular} if $f(X \cup Y) + f(X \cap Y) \le f(X) + f(Y)$ for all $X,Y \subseteq [n]$, and \emph{supermodular} if $f(X) + f(Y) \le f(X \cup Y) + f(X \cap Y)$ for all $X,Y \subseteq [n]$. By~\eqref{eq:rho_tau} and De Morgan's laws, $\rho_B$ is submodular if and only if $\tau_B$ is supermodular.
+
+For any submodular function $\rho : 2^{[n]} \to \NN$ with $\rho(\emptyset) = 0$, define its \emph{integral base set}
+\[
+B(\rho) := \bigl\{ u \in \NN^n : |u| = \rho([n]) \text{ and } u(S) \le \rho(S) \text{ for all } S \subseteq [n] \bigr\}.
+\]
+We denote the monomial ideal generated by $\{\mathbf{x}^u : u \in B\}$ by $\langle B \rangle = \{w \in \NN^n : \exists u \in B,\; u \le w\}$.
+
+\begin{lemma}[Exchange-Graph Transitivity]
+\label{lem:exchange_trans}
+Let $B \subseteq \NN^n$ satisfy the polymatroid exchange axiom. For any $u \in B$ and pairwise distinct $a,b,c \in [n]$ with $u_a > 0$ and $u_b > 0$, if $u - e_a + e_b \in B$ and $u - e_b + e_c \in B$, then $u - e_a + e_c \in B$.
+\end{lemma}
+
+\begin{proof}
+Set $x := u - e_b + e_c \in B$ and $y := u - e_a + e_b \in B$. Comparing coordinates, we have $x_a = u_a > u_a - 1 = y_a$, $x_b = u_b - 1 < u_b + 1 = y_b$, $x_c = u_c + 1 > u_c = y_c$, and $x_k = y_k$ for all $k \notin \{a,b,c\}$. Thus $b$ is the unique index $j \in [n]$ with $x_j < y_j$. Applying the exchange axiom to $(x,y)$ at $a$ forces $x - e_a + e_b = u - e_a + e_c \in B$.
+\end{proof}
+
+\begin{proposition}[Edmonds Base-Exchange Theorem via Tight Sets]
+\label{prop:submod_exchange}
+Let $\rho : 2^{[n]} \to \NN$ be a submodular function with $\rho(\emptyset) = 0$. Then $B(\rho)$ satisfies the polymatroid exchange axiom.
+\end{proposition}
+
+\begin{proof}
+Let $u, v \in B(\rho)$ and $i \in [n]$ with $u_i > v_i$. Call a subset $S \subseteq [n]$ \emph{tight} for $u$ if $u(S) = \rho(S)$. If $S_1, S_2$ are tight for $u$, then modularity of $u$ and submodularity of $\rho$ yield
+\begin{align*}
+\rho(S_1 \cup S_2) + \rho(S_1 \cap S_2)
+&\le \rho(S_1) + \rho(S_2) = u(S_1) + u(S_2) \\
+&= u(S_1 \cup S_2) + u(S_1 \cap S_2) \le \rho(S_1 \cup S_2) + \rho(S_1 \cap S_2),
+\end{align*}
+so both $S_1 \cup S_2$ and $S_1 \cap S_2$ are tight for $u$. Since $\emptyset$ is tight for $u$ and $i \notin \emptyset$, the union
+\[
+U := \bigcup \bigl\{ S \subseteq [n] : u(S) = \rho(S) \text{ and } i \notin S \bigr\}
+\]
+is tight for $u$ and satisfies $i \notin U$. Because $v(U) \le \rho(U) = u(U)$ and $|u| = |v| = \rho([n])$, the complement $U^c := [n] \setminus U$ satisfies $v(U^c) \ge u(U^c)$. Since $i \in U^c$ and $v_i < u_i$, there must exist $j \in U^c \setminus \{i\}$ with $u_j < v_j$. Consider $u' := u - e_i + e_j \in \NN^n$ (valid since $u_i > v_i \ge 0$). Clearly $|u'| = |u| = \rho([n])$. For any $S \subseteq [n]$, we have $u'(S) \le u(S) \le \rho(S)$ unless $j \in S$ and $i \notin S$. In the latter case $S$ cannot be tight for $u$ (otherwise $S \subseteq U$, contradicting $j \notin U$), so $u(S) \le \rho(S) - 1$ and hence $u'(S) = u(S) + 1 \le \rho(S)$. Thus $u' \in B(\rho)$.
+\end{proof}
+
+\begin{proposition}[Submodularity and Upper-Set Characterization of Polymatroidal Ideals]
+\label{prop:exchange_duality}
+Let $B \subseteq \Delta_d$ be a nonempty finite set satisfying the polymatroid exchange axiom. Then:
+\begin{enumerate}
+\item[(a)] The upper rank function $\rho_B$ is submodular and the lower bound function $\tau_B$ is supermodular on $2^{[n]}$.
+\item[(b)] For every exponent vector $w \in \NN^n$,
+\begin{equation}
+\label{eq:upper_set}
+w \in \langle B \rangle \quad (\text{i.e., } \exists u \in B,\; u \le w) \quad \Longleftrightarrow \quad w(A) \ge \tau_B(A) \text{ for all } A \subseteq [n].
+\end{equation}
+In algebraic terms, $\langle B \rangle = \bigcap_{\emptyset \neq A \subseteq [n]} \pp_A^{\tau_B(A)}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{Proof of (a).} Fix $X,Y \subseteq [n]$ and set $A := X \cap Y$ and $C := X \cup Y$. Among all $u \in B$, choose $u$ maximizing the lexicographic score $(d+1)u(A) + u(C)$. Because $0 \le u(C) \le d$, any maximizer achieves $u(A) = \rho_B(A)$. We claim $u(C) = \rho_B(C)$ as well. Suppose not, and among all pairs $(u,v) \in B \times B$ such that $u$ maximizes $(d+1)u(A) + u(C)$ and $v(C) = \rho_B(C)$, choose one minimizing the $\ell_1$-distance $\|u - v\|_1 := \sum_{k=1}^n |u_k - v_k|$. Since $u(C) < v(C)$ and $|u| = |v| = d$, we have $u(C^c) > v(C^c)$, so there exists $i \in C^c$ with $u_i > v_i$. By the exchange axiom, there exists $j \in [n]$ with $u_j < v_j$ such that $u' := u - e_i + e_j \in B$. Note that $i \notin C \supseteq A$, so $u'(A) \ge u(A) = \rho_B(A)$ and hence $u'(A) = u(A)$. If $j \in C$, then $u'(C) = u(C) + 1$, contradicting the maximality of $(d+1)u(A) + u(C)$. If $j \notin C$, then $u'(C) = u(C)$, so $u'$ also maximizes the score while $\|u' - v\|_1 = \|u - v\|_1 - 2$, contradicting the minimality of $\|u - v\|_1$. Thus $u(A) = \rho_B(A)$ and $u(C) = \rho_B(C)$ simultaneously, and modularity of $u$ gives
+\[
+\rho_B(X \cup Y) + \rho_B(X \cap Y) = u(X \cup Y) + u(X \cap Y) = u(X) + u(Y) \le \rho_B(X) + \rho_B(Y).
+\]
+Supermodularity of $\tau_B$ follows immediately from~\eqref{eq:rho_tau}.
+
+\emph{Proof of (b).} The forward direction ($\Rightarrow$) is immediate: if $u \in B$ satisfies $u \le w$, then $w(A) \ge u(A) \ge \tau_B(A)$ for all $A \subseteq [n]$.
+
+For ($\Leftarrow$), suppose $w \in \NN^n$ satisfies $w(A) \ge \tau_B(A)$ for all $A \subseteq [n]$. Choose $u \in B$ minimizing the total excess $E(u) := \sum_{k=1}^n \max(u_k - w_k, 0)$. If $E(u) = 0$, then $u \le w$ and we are done. Suppose for contradiction that $E(u) > 0$, and define
+\[
+P := \{i \in [n] : u_i > w_i\} \neq \emptyset, \qquad Q := \{j \in [n] : u_j < w_j\}.
+\]
+Write $a \to b$ if $a \neq b$, $u_a > 0$, and $u - e_a + e_b \in B$, and set
+\[
+T := Q \cup \{k \in [n] : \exists j \in Q \text{ with } k \to j\}.
+\]
+Observe three facts about $T$:
+\begin{enumerate}
+\item $P \cap T = \emptyset$: if $i \in P$, then $i \notin Q$, and if $i \to j$ for some $j \in Q$, then $u' = u - e_i + e_j \in B$ satisfies $E(u') = E(u) - 1 < E(u)$, contradicting the minimality of $E(u)$.
+\item No exchange edge enters $T$ from $T^c$: if $a \notin T$, $b \in T$, and $a \to b$, then either $b \in Q$ (forcing $a \in T$, contradiction) or $b \to c$ for some $c \in Q$ (note $a \neq c$ since $Q \subseteq T$ and $a \notin T$, so Lemma~\ref{lem:exchange_trans} yields $a \to c$, forcing $a \in T$, contradiction).
+\item $u(T) = \rho_B(T)$: suppose for contradiction that there exists $v \in B$ with $v(T) > u(T)$, and pick such $v$ minimizing $\|u - v\|_1$. If there exists $c \notin T$ with $v_c > u_c$, applying the exchange axiom to $(v,u)$ at $c$ produces $b \in [n]$ with $v_b < u_b$ and $v' := v - e_c + e_b \in B$; since $c \notin T$, we have $v'(T) \ge v(T) > u(T)$ while $\|u - v'\|_1 = \|u - v\|_1 - 2$, contradiction. Hence $v_c \le u_c$ for all $c \notin T$. Because $v(T) > u(T)$ and $|v| = |u| = d$, we have $v(T^c) < u(T^c)$, so there exists $a \notin T$ with $v_a < u_a$. Applying the exchange axiom to $(u,v)$ at $a$ produces $b \in [n]$ with $u_b < v_b$ and $u - e_a + e_b \in B$. Since $v_c \le u_c$ for all $c \notin T$, we must have $b \in T$, giving an edge $a \to b$ from $T^c$ into $T$, contradicting Fact~2.
+\end{enumerate}
+Now set $A := T^c = [n] \setminus T$. Because $Q \subseteq T$, every $k \in A$ satisfies $w_k \le u_k$; and because $\emptyset \neq P \subseteq A$, at least one $i_0 \in A$ satisfies $w_{i_0} < u_{i_0}$. Summing over $A$ and using Fact~3 and~\eqref{eq:rho_tau} gives
+\[
+w(A) < u(A) = d - u(T) = d - \rho_B(T) = \tau_B(A),
+\]
+contradicting $w(A) \ge \tau_B(A)$. Thus $E(u) = 0$ and $w \in \langle B \rangle$.
+\end{proof}
+
+\section{Supermodular Gluing and Proof of the Main Theorems}
+\label{sec:main_proof}
+
+For $n \ge 2$ and $k \in [n]$, let $\pi_{-k} : \NN^n \to \NN^{[n]\setminus\{k\}}$ denote projection forgetting the $k$-th coordinate. For a nonzero monomial ideal $I \subset S = K[x_1,\dots,x_n]$, the codimension-$1$ monomial localization $I_k := I(\pp_{[n]\setminus\{k\}}) \subset S_{[n]\setminus\{k\}}$ is obtained by substituting $x_k \mapsto 1$; its extension to $S$ is the saturation $I_k S = (I : x_k^\infty)$, so for every $w \in \NN^n$,
+\[
+\mathbf{x}^w \in I_k S \iff \pi_{-k}(w) \in I_k \iff \exists g \in G(I_k),\; g \le \pi_{-k}(w).
+\]
+Moreover, every minimal generator $g \in G(I_k)$ equals $\pi_{-k}(u)$ for some $u \in G(I)$, and for every $u \in G(I)$ there exists $g \in G(I_k)$ with $g \le \pi_{-k}(u)$.
+
+\begin{lemma}[Saturation Intersection Identity]
+\label{lem:sat_inter}
+For every $n \ge 2$ and every monomial ideal $I \subset S = K[x_1,\dots,x_n]$,
+\[
+I^{\sat} = \bigcap_{k=1}^n (I : x_k^\infty) = \bigcap_{k=1}^n I(\pp_{[n]\setminus\{k\}}) S.
+\]
+\end{lemma}
+
+\begin{proof}
+The inclusion $I^{\sat} = (I : \mm^\infty) \subseteq \bigcap_{k=1}^n (I : x_k^\infty)$ is immediate because $x_k^m \in \mm^m$. Conversely, if a monomial $\mathbf{x}^w$ lies in $\bigcap_{k=1}^n (I : x_k^\infty)$, then for each $k \in [n]$ there exists $m_k \ge 0$ such that $x_k^{m_k}\mathbf{x}^w \in I$. Setting $M := \sum_{k=1}^n m_k$, every monomial $\mathbf{x}^v \in \mm^M$ satisfies $v_k \ge m_k$ for at least one $k \in [n]$ (otherwise $\sum_{k=1}^n v_k \le M - n < M$ when all $m_k \ge 1$; if some $m_k = 0$ then already $\mathbf{x}^w \in I$). Hence $\mm^M \mathbf{x}^w \subseteq I$, so $\mathbf{x}^w \in I^{\sat}$.
+\end{proof}
+
+\begin{lemma}[Localization Invariance of $\tau$ and Supermodular Gluing]
+\label{lem:supermod_gluing}
+Let $n \ge 2$ and let $I \subset S = K[x_1,\dots,x_n]$ be a nonzero monomial ideal generated in a single degree $d \ge 0$, with $G := G(I) \subseteq \Delta_d$. Suppose that for every $k \in [n]$, the codimension-$1$ monomial localization $I_k := I(\pp_{[n]\setminus\{k\}})$ is polymatroidal (with minimal generator set $G_k := G(I_k)$). Then:
+\begin{enumerate}
+\item[(a)] For every $k \in [n]$ and every subset $A \subseteq [n] \setminus \{k\}$, $\tau_{G_k}(A) = \tau_G(A)$.
+\item[(b)] The global lower bound function $\tau_G : 2^{[n]} \to \NN$ is supermodular, and the global upper rank function $\rho_G(B) = d - \tau_G([n]\setminus B)$ is submodular with $\rho_G(\emptyset) = 0$ and $\rho_G([n]) = d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Proof of (a).} Let $k \in [n]$ and $A \subseteq [n] \setminus \{k\}$. Because every $g \in G_k$ has the form $g = \pi_{-k}(u)$ for some $u \in G$, and $k \notin A$, we have $g(A) = u(A) \ge \tau_G(A)$; taking the minimum over $g \in G_k$ gives $\tau_{G_k}(A) \ge \tau_G(A)$. Conversely, pick $u \in G$ attaining $u(A) = \tau_G(A)$. Since $\pi_{-k}(u) \in I_k$, there exists $g \in G_k$ with $g \le \pi_{-k}(u)$. Because $k \notin A$, we obtain $\tau_{G_k}(A) \le g(A) \le \pi_{-k}(u)(A) = u(A) = \tau_G(A)$. Hence $\tau_{G_k}(A) = \tau_G(A)$.
+
+\emph{Proof of (b).} Let $A_1, A_2 \subseteq [n]$. We verify $\tau_G(A_1) + \tau_G(A_2) \le \tau_G(A_1 \cup A_2) + \tau_G(A_1 \cap A_2)$ in two exhaustive cases:
+\begin{itemize}
+\item \textbf{Case 1: $A_1 \cup A_2 \subsetneq [n]$.} Pick any $k \in [n] \setminus (A_1 \cup A_2)$. Then all four sets $A_1, A_2, A_1 \cup A_2, A_1 \cap A_2$ are subsets of $[n] \setminus \{k\}$. Because $I_k$ is polymatroidal, Proposition~\ref{prop:exchange_duality}(a) states that $\tau_{G_k}$ is supermodular on $2^{[n]\setminus\{k\}}$. Applying part~(a) to all four sets yields
+\begin{align*}
+\tau_G(A_1) + \tau_G(A_2) &= \tau_{G_k}(A_1) + \tau_{G_k}(A_2) \\
+&\le \tau_{G_k}(A_1 \cup A_2) + \tau_{G_k}(A_1 \cap A_2) = \tau_G(A_1 \cup A_2) + \tau_G(A_1 \cap A_2).
+\end{align*}
+\item \textbf{Case 2: $A_1 \cup A_2 = [n]$.} Choose $u \in G$ attaining $u(A_1 \cap A_2) = \tau_G(A_1 \cap A_2)$. Since $|u| = d = \tau_G([n]) = \tau_G(A_1 \cup A_2)$, modularity of $u$ gives
+\begin{align*}
+\tau_G(A_1) + \tau_G(A_2) &\le u(A_1) + u(A_2) = u(A_1 \cup A_2) + u(A_1 \cap A_2) \\
+&= d + \tau_G(A_1 \cap A_2) = \tau_G(A_1 \cup A_2) + \tau_G(A_1 \cap A_2).
+\end{align*}
+\end{itemize}
+Thus $\tau_G$ is supermodular on $2^{[n]}$, and by~\eqref{eq:rho_tau} the complementary function $\rho_G$ is submodular with $\rho_G(\emptyset) = 0$ and $\rho_G([n]) = d$.
+\end{proof}
+
+\begin{proposition}[Gluing-Saturation Inductive Criterion]
+\label{prop:gluing_main}
+Let $n \ge 2$ and $I \subset S = K[x_1,\dots,x_n]$ be a nonzero monomial ideal generated in a single degree $d \ge 0$. Suppose that:
+\begin{enumerate}
+\item[(i)] For every $k \in [n]$, the codimension-$1$ monomial localization $I(\pp_{[n]\setminus\{k\}})$ is polymatroidal; and
+\item[(ii)] $I = I^{\sat}_{\ge d}$.
+\end{enumerate}
+Then $I$ is polymatroidal.
+\end{proposition}
+
+\begin{proof}
+Set $G := G(I) \subseteq \Delta_d$ and $G_k := G(I(\pp_{[n]\setminus\{k\}}))$ for each $k \in [n]$. By Lemma~\ref{lem:supermod_gluing}(b), $\rho_G$ is submodular with $\rho_G(\emptyset) = 0$ and $\rho_G([n]) = d$. We prove that $G = B(\rho_G)$.
+
+The inclusion $G \subseteq B(\rho_G)$ holds by definition of $\rho_G(S) = \max_{u \in G} u(S)$ and homogeneity $|u| = d$. Conversely, let $u \in B(\rho_G)$, so $|u| = d$ and $u(B) \le \rho_G(B)$ for all $B \subseteq [n]$. By~\eqref{eq:rho_tau}, this is equivalent to $u(A) \ge \tau_G(A)$ for every $A \subseteq [n]$. Fix any $k \in [n]$. For every subset $A \subseteq [n] \setminus \{k\}$, Lemma~\ref{lem:supermod_gluing}(a) gives
+\[
+\pi_{-k}(u)(A) = u(A) \ge \tau_G(A) = \tau_{G_k}(A).
+\]
+Because $I(\pp_{[n]\setminus\{k\}})$ is polymatroidal, Proposition~\ref{prop:exchange_duality}(b) implies $\pi_{-k}(u) \in I(\pp_{[n]\setminus\{k\}})$, i.e., $\mathbf{x}^u \in I(\pp_{[n]\setminus\{k\}}) S$. Since this holds for every $k \in [n]$, Lemma~\ref{lem:sat_inter} gives $\mathbf{x}^u \in I^{\sat}$. Because $|u| = d$, hypothesis~(ii) yields $\mathbf{x}^u \in I^{\sat}_{\ge d} = I$, and since $I$ is generated in degree~$d$, we conclude $u \in G$.
+
+Hence $G = B(\rho_G)$. By Proposition~\ref{prop:submod_exchange}, $G$ satisfies the polymatroid exchange axiom, so $I$ is polymatroidal.
+\end{proof}
+
+We also record the elementary localization stability of polymatroidal ideals directly from the exchange axiom (used in Theorem~\ref{thm:times_m} and formalized as \texttt{loc\_of\_polymatroid\_is\_polymatroid}).
+
+\begin{lemma}[Localization Preserves Polymatroidality]
+\label{lem:loc_poly}
+If $I \subset S = K[x_1,\dots,x_n]$ ($n \ge 2$) is a polymatroidal ideal generated in degree $d \ge 0$, then for every $k \in [n]$, the codimension-$1$ localization $I_k = I(\pp_{[n]\setminus\{k\}})$ is polymatroidal.
+\end{lemma}
+
+\begin{proof}
+Let $M_k := \max_{u \in G(I)} u_k$ and $d_k := d - M_k$. We first show that $G(I_k) = \{\pi_{-k}(u) : u \in G(I),\; u_k = M_k\}$. Every $u \in G(I)$ with $u_k = M_k$ has projection degree $|\pi_{-k}(u)| = d_k = \min_{v \in G(I)} |\pi_{-k}(v)|$, hence is minimal in $I_k$. Conversely, let $v \in G(I)$ be arbitrary, and choose $u \in G(I)$ with $u_k = M_k$ minimizing $E_{-k}(u) := \sum_{i \neq k} \max(u_i - v_i, 0)$. If $E_{-k}(u) > 0$, then there exists $i \neq k$ with $u_i > v_i$. Applying the exchange axiom of $I$ to $(u,v)$ at $i$ yields $j \in [n]$ with $u_j < v_j$ such that $u' := u - e_i + e_j \in G(I)$. Since $u_k = M_k \ge v_k$, we must have $j \neq k$; therefore $u'_k = M_k$ and $E_{-k}(u') = E_{-k}(u) - 1 < E_{-k}(u)$, a contradiction. Hence $E_{-k}(u) = 0$, which means $\pi_{-k}(u) \le \pi_{-k}(v)$. Thus $I_k$ is generated in the single degree $d_k$ by $\{\pi_{-k}(u) : u \in G(I),\; u_k = M_k\}$.
+
+Now let $g_1 = \pi_{-k}(u_1)$ and $g_2 = \pi_{-k}(u_2)$ belong to $G(I_k)$ (so $(u_1)_k = (u_2)_k = M_k$), and let $i \neq k$ satisfy $(g_1)_i > (g_2)_i$. Applying the exchange axiom of $I$ to $(u_1,u_2)$ at $i$ produces $j \in [n]$ with $(u_1)_j < (u_2)_j$ such that $u' := u_1 - e_i + e_j \in G(I)$. Because $(u_1)_k = (u_2)_k$, we must have $j \neq k$, so $u'_k = M_k$ and therefore $\pi_{-k}(u') = g_1 - e_i + e_j \in G(I_k)$. Thus $I_k$ is polymatroidal.
+\end{proof}
+
+\begin{remark}
+In \texttt{lean/BandariHerzog.lean}, \texttt{loc\_of\_polymatroid\_is\_polymatroid} formalizes the second paragraph of Lemma~\ref{lem:loc_poly} directly for any single-degree localization $G_k$ of a polymatroidal generator list $G$, using only the ordinary exchange axiom.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\emph{(1)~$\Rightarrow$~(2):} If $I$ is polymatroidal, iterating Lemma~\ref{lem:loc_poly} (equivalently \cite[Corollary~3.2]{HRV2013}) shows that $I(P)$ is polymatroidal for every $P \in \PP(S)$. Every polymatroidal ideal has linear quotients in reverse lexicographic order \cite[Lemma~1.3]{HT2002} and hence a linear resolution over every field $K$ \cite[Lemma~4.1]{CH2003}.
+
+\emph{(2)~$\Rightarrow$~(3):} For any nonempty $P = \pp_A \in \PP(S)$, because $S = S_A[x_j : j \notin A]$ is a free $S_A$-module, $I(P) S$ has a linear resolution over $S$ if and only if $I(P)$ has a $d_P$-linear resolution over $S_A$ for some $d_P \ge 0$. In particular $I(P)$ is generated in single degree $d_P$ and $\beta_{i,j}^{S_A}(I(P)) = 0$ for all $j \neq d_P + i$; taking $i = |A| - 1$ gives $\beta_{|A|-1,j}^{S_A}(I(P)) = 0$ for all $j \ge d_P + |A|$.
+
+\emph{(3)~$\Leftrightarrow$~(4):} Apply Lemma~\ref{lem:koszul_sat} to the nonzero monomial ideal $I(\pp_A) \subset S_A$ for every nonempty subset $A \subseteq [n]$.
+
+\emph{(4)~$\Rightarrow$~(1):} We induct on the number of variables $n \ge 1$. For $n = 1$, every nonzero monomial ideal $I \subset K[x_1]$ is principal, $I = (x_1^d)$, hence trivially polymatroidal. Now let $n \ge 2$ and assume the implication holds for all rings in strictly fewer than $n$ variables. Let $I \subset S = K[x_1,\dots,x_n]$ satisfy~(4). For each $k \in [n]$, consider the codimension-$1$ localization $I_k := I(\pp_{[n]\setminus\{k\}}) \subset S_{[n]\setminus\{k\}}$. For every nonempty subset $A \subseteq [n] \setminus \{k\}$, substituting variables outside $A$ to $1$ commutes with substituting $x_k \mapsto 1$, so $(I_k)(\pp_A) = I(\pp_A)$ in $S_A$. Hence $I_k$ inherits condition~(4) in the $(n-1)$-variable polynomial ring $S_{[n]\setminus\{k\}}$. By the induction hypothesis, $I_k$ is polymatroidal for every $k \in [n]$. Furthermore, taking $A = [n]$ in~(4) gives that $I$ is generated in a single degree $d \ge 0$ and satisfies $I = I^{\sat}_{\ge d}$. Applying Proposition~\ref{prop:gluing_main}, we conclude that $I$ is polymatroidal.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:times_m}]
+If $n = 1$, every nonzero monomial ideal in $K[x_1]$ is principal and hence polymatroidal. Suppose $n \ge 2$. By Lemma~\ref{lem:koszul_sat}, the hypothesis $\beta_{n-1,j}^S(I) = 0$ for all $j \ge d + n$ is equivalent to $I = I^{\sat}_{\ge d}$. For every $k \in [n]$, substituting $x_k \mapsto 1$ sends $\mm$ to $(1)$ and hence $\mm^r$ to $(1)$, so
+\[
+I(\pp_{[n]\setminus\{k\}}) = I(\pp_{[n]\setminus\{k\}}) \cdot (1) = (I\mm^r)(\pp_{[n]\setminus\{k\}}).
+\]
+Because $I\mm^r$ is polymatroidal, Lemma~\ref{lem:loc_poly} implies that $(I\mm^r)(\pp_{[n]\setminus\{k\}})$ is polymatroidal for every $k \in [n]$. Thus $I(\pp_{[n]\setminus\{k\}})$ is polymatroidal for every $k \in [n]$. Since also $I = I^{\sat}_{\ge d}$, Proposition~\ref{prop:gluing_main} proves that $I$ is polymatroidal.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:comp_inter}]
+Because $Q$ is $\mm$-primary, there exists an integer $r \ge 1$ such that $\mm^{d+r} \subseteq Q$. Let $J_{\langle d+r \rangle}$ denote the ideal generated by all homogeneous elements of $J$ of degree $d + r$. Since $I \subseteq J$ and $I$ is generated in degree~$d$, every degree-$(d+r)$ generator of $I\mm^r$ lies in $J_{\langle d+r \rangle}$, so $I\mm^r \subseteq J_{\langle d+r \rangle}$. Conversely, every monomial $u \in J_{\langle d+r \rangle}$ of degree $d + r$ lies in $\mm^{d+r} \subseteq Q$, hence in $J \cap Q = I$; because $I$ is generated in degree~$d$, $u$ is divisible by some $v \in G(I)$ of degree~$d$, so $u = v \cdot w$ with $\deg(w) = r$, whence $u \in I\mm^r$. Therefore $I\mm^r = J_{\langle d+r \rangle}$. Because $J$ is componentwise polymatroidal, $J_{\langle d+r \rangle}$ is polymatroidal. Applying Theorem~\ref{thm:times_m} yields that $I$ is polymatroidal.
+\end{proof}
+
+\section{All-Dimension Sharpness of Homological Degree and Localization Depth}
+\label{sec:sharpness}
+
+We now prove Theorem~\ref{thm:sharpness}, demonstrating that every weakening of Theorem~\ref{thm:main}(3) fails in every dimension $n \ge 3$ (for homological degree) and $n \ge 4$ (for localization depth).
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharpness}(a)]
+Fix $n \ge 3$ and let $I_n \subset S = K[x_1,\dots,x_n]$ be generated by $G(I_n) = \{u \in \Delta_n : u \neq \mathbf{1}\}$, so $|G(I_n)| = \binom{2n-1}{n} - 1$.
+
+\emph{Non-polymatroidality.} The vectors $u = (2,0,1,\dots,1)$ and $v = (0,2,1,\dots,1)$ both lie in $G(I_n)$, with $u_1 = 2 > 0 = v_1$. The unique index $j \in [n]$ satisfying $u_j < v_j$ is $j = 2$, yet $u - e_1 + e_2 = \mathbf{1} \notin G(I_n)$. Hence $I_n$ fails the exchange axiom.
+
+\emph{Proper localizations.} For any proper subset $A \subsetneq [n]$, pick $k \in [n] \setminus A$. Since $n \ge 3$, the vector $n e_k \neq \mathbf{1}$ belongs to $G(I_n)$, so $x_k^n \in I_n$ maps to $1$ under $x_k \mapsto 1$. Thus $I_n(\pp_A) = (1)$, which is polymatroidal of degree~$0$.
+
+\emph{Complete Betti table over any field $K$.} Recall that $\mm^n$ is a Borel-fixed (stable) ideal, hence has an $n$-linear resolution over every field $K$ whose Eliahou-Kervaire Betti numbers \cite[Corollary~7.2.3]{HH2011} are
+\begin{align*}
+\beta_{i,n+i}^S(\mm^n) &= \sum_{k=1}^n \binom{k+n-2}{n-1}\binom{k-1}{i} \\
+&= \binom{n+i-1}{i}\sum_{k=i+1}^n \binom{k+n-2}{n+i-1} = \binom{n+i-1}{i}\binom{2n-1}{n+i}
+\end{align*}
+for $0 \le i \le n - 1$, where the middle equality uses $\binom{k+n-2}{n-1}\binom{k-1}{i} = \binom{n+i-1}{i}\binom{k+n-2}{n+i-1}$ and the last step is the hockey-stick identity $\sum_{m=r}^{N}\binom{m}{r} = \binom{N+1}{r+1}$ with $r = n + i - 1$ and $N = 2n - 2$; moreover $\beta_{i,j}^S(\mm^n) = 0$ for all $j \neq n + i$. Now compare $K^{\mathbf{a}}(I_n)$ with $K^{\mathbf{a}}(\mm^n)$ for every multidegree $\mathbf{a} \in \NN^n$:
+\begin{itemize}
+\item \textbf{Case 1: $\mathbf{a}$ is not of the form $\mathbf{1} + e_F$ for any $F \subseteq [n]$.} Then $\mathbf{a} - e_G \neq \mathbf{1}$ for every $G \subseteq [n]$, so $K^{\mathbf{a}}(I_n) = K^{\mathbf{a}}(\mm^n)$ and $\beta_{i,\mathbf{a}}^S(I_n) = \beta_{i,\mathbf{a}}^S(\mm^n)$ for all $i$.
+\item \textbf{Case 2: $\mathbf{a} = \mathbf{1}$ ($F = \emptyset$).} Here $\mathbf{1} \in G(\mm^n)$ gives $\beta_{0,\mathbf{1}}^S(\mm^n) = 1$, whereas $\mathbf{1} \notin I_n$ gives $K^{\mathbf{1}}(I_n) = \emptyset$ and $\beta_{i,\mathbf{1}}^S(I_n) = 0$ for all $i$, reducing $\beta_{0,n}$ by $1 = \binom{n}{0}$.
+\item \textbf{Case 3: $\mathbf{a} = \mathbf{1} + e_F$ for a nonempty proper subset $F \subsetneq [n]$.} Set $r := |F| - 1$, so $0 \le r \le n - 2$ and $|\mathbf{a}| = n + r + 1$. Since $\mathbf{a} \ge \mathbf{1}$, a subset $G \subseteq [n]$ belongs to $K^{\mathbf{a}}(\mm^n)$ if and only if $|\mathbf{a} - e_G| \ge n$, i.e., $|G| \le |F| = r + 1$. Thus $X := K^{\mathbf{a}}(\mm^n) = \skel_r(\Delta^{n-1})$ is the $r$-skeleton of the $(n-1)$-simplex, and $K^{\mathbf{a}}(I_n) = X \setminus \{F\}$ is obtained by removing the single $r$-simplex $F$. Therefore $C_j(K^{\mathbf{a}}(I_n)) = C_j(X)$ for every $j \neq r$, while $\dim_K C_r(K^{\mathbf{a}}(I_n)) = \dim_K C_r(X) - 1$. Choose any $k \in [n] \setminus F$ and set $E := F \cup \{k\}$. In the chain complex of $\Delta^{n-1}$, $\partial_r(\partial_{r+1}(E)) = 0$ expresses $\partial_r(F)$ as a $\pm 1$-linear combination of $\partial_r(E \setminus \{x\})$ ($x \in F$). Every $r$-face $E \setminus \{x\}$ contains $k \notin F$, hence differs from $F$ and lies in $K^{\mathbf{a}}(I_n)$. Consequently $\im(\partial_r|_{K^{\mathbf{a}}(I_n)}) = \im(\partial_r|_X)$. It follows that $\HH_j(K^{\mathbf{a}}(I_n); K) = \HH_j(X; K) = 0$ for every $j \neq r$, while by rank-nullity $\dim_K \HH_r(K^{\mathbf{a}}(I_n); K) = \dim_K \HH_r(X; K) - 1$. By~\eqref{eq:koszul_formula}, for each of the $\binom{n}{i}$ subsets $F \subsetneq [n]$ of size $i = r + 1 \in \{1,\dots,n-1\}$, we have $\beta_{i,\mathbf{a}}^S(I_n) = \beta_{i,\mathbf{a}}^S(\mm^n) - 1$ (in linear degree $|\mathbf{a}| = n + i$) and $\beta_{i',\mathbf{a}}^S(I_n) = 0$ for all $i' \neq i$.
+\item \textbf{Case 4: $\mathbf{a} = 2\mathbf{1}$ ($F = [n]$).} Here $K^{2\mathbf{1}}(\mm^n) = \Delta^{n-1}$ is contractible ($\beta_{i,2\mathbf{1}}^S(\mm^n) = 0$ for all $i$), while $K^{2\mathbf{1}}(I_n) = \partial\Delta^{n-1}$. By~\eqref{eq:koszul_formula} and Lemma~\ref{lem:top_homology}, $\beta_{n-1,2\mathbf{1}}^S(I_n) = 1$ (in degree $2n$) and $\beta_{i,2\mathbf{1}}^S(I_n) = 0$ for all $i \neq n - 1$.
+\end{itemize}
+Summing over all $\mathbf{a} \in \NN^n$ establishes~\eqref{eq:In_betti} over every field $K$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharpness}(b)]
+Fix $n \ge 4$, write $Y = \{y_1,\dots,y_m\} := \{x_1, x_5, \dots, x_n\}$ ($m = n - 3 \ge 1$), and $\qq := (Y)$. The four summands in~\eqref{eq:Ln_def} partition $G(L_n)$ into disjoint blocks by $Y$-degree ($3, 2, 1, 0$), giving
+\[
+|G(L_n)| = \binom{m+2}{3} + 3\binom{m+1}{2} + 2m + 1 = \binom{n-1}{3} + 3\binom{n-2}{2} + 2(n-3) + 1.
+\]
+
+\emph{Non-polymatroidality and codimension-$2$ failure.} Taking $u = x_2 x_3 x_4 \in G(L_n)$ and $v = x_1^3 \in G(L_n)$, we have $\deg_{x_3}(u) = 1 > 0 = \deg_{x_3}(v)$. The unique variable with larger exponent in $v$ is $x_1$, yet $(u/x_3)x_1 = x_1 x_2 x_4 \notin G(L_n)$. Setting $x_2 = x_4 = 1$ maps $x_2 x_3 x_4 \mapsto x_3$ while mapping $\qq^2 x_2 \mapsto \qq^2$ and $\qq^3 \mapsto \qq^3 \subseteq \qq^2$, so $L_n(\pp_{[n]\setminus\{2,4\}}) = \qq^2 + (x_3)$ has minimal generators in both degrees~$1$ and~$2$.
+
+\emph{Linear quotients of $L_n$.} Order $G(L_n)$ into seven consecutive blocks:
+\begin{align*}
+B_1 &= G(\qq^3),\quad B_2 = x_3 G(\qq^2),\quad B_3 = x_2 G(\qq^2),\quad B_4 = x_4 G(\qq^2), \\
+B_5 &= x_2 x_3 Y,\quad B_6 = x_3 x_4 Y,\quad B_7 = \{x_2 x_3 x_4\},
+\end{align*}
+ordering $B_1$ in reverse lexicographic order and each remaining block arbitrarily. Since $\qq^3$ is a Veronese (hence polymatroidal) ideal, $B_1$ has linear quotients \cite[Lemma~1.3]{HT2002}. For every subsequent generator $u$, we compute its colon ideal $(u_{\text{prev}}) : u$ against all preceding generators:
+\begin{itemize}
+\item $u = x_3 w \in B_2$ ($w \in G(\qq^2)$): for every $y \in Y$, $y w \in B_1$ gives $y \in (B_1) : u$, so $\qq \subseteq (u_{\text{prev}}) : u$; conversely, every earlier $v \in B_1 \cup B_2$ differs from $u$ in $Y$-part with $\deg_Y(v) \ge 2 = \deg_Y(u)$, so some $y \in Y$ divides $v/\gcd(v,u)$, giving $(u_{\text{prev}}) : u = \qq$.
+\item $u = x_2 w \in B_3$: similarly $\qq \subseteq (B_1) : u$ and $x_3 \in (B_2) : u$ (since $x_3 w \in B_2$), while every earlier $v \in B_1 \cup B_2 \cup B_3$ either is divisible by $x_3$ or has a $Y$-variable dividing $v/\gcd(v,u)$, giving $(u_{\text{prev}}) : u = \qq + (x_3)$.
+\item $u = x_4 w \in B_4$: $\qq \subseteq (B_1) : u$, $x_3 \in (B_2) : u$, and $x_2 \in (B_3) : u$; every earlier $v \in \bigcup_{t=1}^4 B_t$ satisfies $v/\gcd(v,u) \in \qq + (x_2,x_3)$, giving $(u_{\text{prev}}) : u = \qq + (x_2,x_3)$.
+\item $u = x_2 x_3 y \in B_5$ ($y \in Y$): for every $y' \in Y$, $y' u = x_3 (x_2 y y') \in (B_3)$, so $\qq \subseteq (u_{\text{prev}}) : u$; every earlier $v \in \bigcup_{t=1}^5 B_t$ has either $\deg_Y(v) \ge 2$ or $v = x_2 x_3 y''$ ($y'' \neq y$), so $v/\gcd(v,u) \in \qq$, giving $(u_{\text{prev}}) : u = \qq$.
+\item $u = x_3 x_4 y \in B_6$: for every $y' \in Y$, $y' u = x_3 (x_4 y y') \in (B_4)$, and $x_2 u = x_4(x_2 x_3 y) \in (B_5)$, so $\qq + (x_2) \subseteq (u_{\text{prev}}) : u$; every earlier $v \in \bigcup_{t=1}^6 B_t$ either is divisible by $x_2$ or has a $Y$-variable dividing $v/\gcd(v,u)$, giving $(u_{\text{prev}}) : u = \qq + (x_2)$.
+\item $u = x_2 x_3 x_4 \in B_7$: for every $y \in Y$, $y u = x_4(x_2 x_3 y) \in (B_5)$, while every earlier $v \in \bigcup_{t=1}^6 B_t$ has $\deg_Y(v) \ge 1$ and $\deg_Y(u) = 0$, giving $(u_{\text{prev}}) : u = \qq$.
+\end{itemize}
+Because every colon ideal is generated by variables, $L_n$ has linear quotients and hence a $3$-linear resolution over every field $K$ \cite[Lemma~4.1]{CH2003}.
+
+\emph{Linear quotients of all $n$ codimension-$1$ localizations.}
+\begin{itemize}
+\item For any $y \in Y$, $y^3 \in L_n$ gives $L_n(\pp_{[n]\setminus\{y\}}) = (1)$.
+\item Setting $x_2 \mapsto 1$ yields $L_n(\pp_{[n]\setminus\{2\}}) = \qq^2 + x_3 \qq + (x_3 x_4)$ (degree~$2$). Ordering $G(\qq^2)$ in reverse lex, then $x_3 Y$ (colon $\qq$), then $x_3 x_4$ (colon $\qq$) gives linear quotients.
+\item By the $x_2 \leftrightarrow x_4$ symmetry of~\eqref{eq:Ln_def}, $L_n(\pp_{[n]\setminus\{4\}}) = \qq^2 + x_3 \qq + (x_2 x_3)$ likewise has linear quotients.
+\item Setting $x_3 \mapsto 1$ yields $L_n(\pp_{[n]\setminus\{3\}}) = \qq^2 + x_2 \qq + x_4 \qq + (x_2 x_4)$ (degree~$2$). Ordering $G(\qq^2)$ in reverse lex, then $x_2 Y$ (colon $\qq$), then $x_4 Y$ (colon $\qq + (x_2)$), then $x_2 x_4$ (colon $\qq$) gives linear quotients.
+\end{itemize}
+Thus every codimension-$1$ localization of $L_n$ admits a linear resolution over every field $K$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_sharpness_betti.png}
+\caption{Exact graded Betti profiles of the two all-dimension sharpness families of Theorem~\ref{thm:sharpness}, computed via exact integer/rational Koszul homology and the linear-quotients Betti formula. (a) Family~A ($I_n$, $n = 3, 4, 5$): linear strand $\beta_{i,n+i}^S(I_n) = \binom{n+i-1}{i}\binom{2n-1}{n+i} - \binom{n}{i}$ with zero nonlinear syzygies in all homological degrees $i \le n - 2$ and the isolated hollow-simplex obstruction $\beta_{n-1,2n}^S(I_n) = 1$ (stars). (b) Family~B ($L_n$, $n = 4, 5, 6, 7, 8$): purely $3$-linear Betti tables despite non-polymatroidality.}
+\label{fig:betti}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_localization_lattice.png}
+\caption{Exact monomial-localization lattice diagnostics across all $2^4 - 1 = 15$ nonempty monomial primes $P = \pp_A$ in $n = 4$ variables for: a transversal polymatroid $B$ (all 15 primes polymatroidal, P); Family~A ideal $I_4$ (all 14 proper primes polymatroidal, top-syzygy obstruction S solely at $\mm$); and Family~B ideal $L_4$ (Bandari-Herzog Example~2.10(b): linear resolution at $\mm$ and all four codimension-$1$ primes, mixed generator degrees M at the codimension-$2$ prime $\pp_{\{1,3\}}$).}
+\label{fig:lattice}
+\end{figure}
+
+\section{Formal and Exact-Arithmetic Verification Summary}
+\label{sec:verification}
+
+While all theorems in Sections~\ref{sec:koszul} through~\ref{sec:sharpness} are proved completely by hand above, we have independently verified both the universal combinatorial/gluing engine and all sharpness computations across five complementary layers.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the 19 universal all-$n$, all-$d$ theorems formalized in pure-\texttt{Init} Lean~4.36.0 (\texttt{lean/BandariHerzog.lean}) and audited in \texttt{lean/AuditAxioms.lean}. Every exported theorem compiles with \texttt{warningAsError = true}, zero \texttt{sorry}, zero \texttt{Classical.choice}, and standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$, verified by fresh kernel replay via \texttt{leanchecker}.}
+\label{tab:lean}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean declaration & Scope & Mathematical role \\
+\midrule
+\texttt{subsetSum\_modular} & $\forall n, u, A, B$ & Modularity of subset sums \\
+\texttt{subsetSum\_compl} & $\forall n, u, A$ & Complement sum identity \\
+\texttt{exchange\_step\_trans} & $\forall n, B, u, a, b, c$ & Lemma~\ref{lem:exchange_trans} (exchange-graph transitivity) \\
+\texttt{submodular\_tight\_union} & $\forall n, \rho, u, A, B$ & Tight-set closure under $\cup$ \\
+\texttt{submodular\_tight\_inter} & $\forall n, \rho, u, A, B$ & Tight-set closure under $\cap$ \\
+\texttt{submodular\_implies\_exchange} & $\forall n, \rho$ & Proposition~\ref{prop:submod_exchange} (Edmonds base exchange) \\
+\texttt{exchange\_implies\_submodular} & $\forall n, d, G$ & Proposition~\ref{prop:exchange_duality}(a) (submodularity of $\rho_B$) \\
+\texttt{exchange\_implies\_supermodular} & $\forall n, d, G$ & Proposition~\ref{prop:exchange_duality}(a) (supermodularity of $\tau_B$) \\
+\texttt{exchange\_implies\_upper\_set} & $\forall n, d, G, w$ & Proposition~\ref{prop:exchange_duality}(b) (upper-set duality) \\
+\texttt{tau\_localization\_eq} & $\forall n, G, k, A$ & Lemma~\ref{lem:supermod_gluing}(a) ($\tau_{G_k}(A) = \tau_G(A)$) \\
+\texttt{supermodular\_gluing} & $\forall n, d, G$ & Lemma~\ref{lem:supermod_gluing}(b) (global supermodularity) \\
+\texttt{gluing\_saturation\_is\_polymatroidal} & $\forall n, d, G$ & Proposition~\ref{prop:gluing_main} (inductive gluing step) \\
+\texttt{base\_case\_one} & $\forall d, G$ ($n=1$) & Base case of Theorem~\ref{thm:main} \\
+\texttt{loc\_of\_polymatroid\_is\_polymatroid} & $\forall n, d, d_k, G, k$ & Lemma~\ref{lem:loc_poly} (localization stability) \\
+\texttt{times\_m\_power\_polymatroidal} & $\forall n, d, r, G, G_{mr}$ & Theorem~\ref{thm:times_m} (Bandari-Herzog $(*)$ / 2024) \\
+\texttt{koszul\_hollow\_simplex\_witness} & $\forall n, d, I, w$ & Lemma~\ref{lem:koszul_sat} ($K^{w'+\mathbf{1}}(I) = \partial\Delta^{n-1}$) \\
+\texttt{family\_A\_non\_polymatroidal} & $\forall n \ge 3$ & Theorem~\ref{thm:sharpness}(a) ($I_n$ non-polymatroidal) \\
+\texttt{family\_A\_pure\_power\_and\_koszul} & $\forall n \ge 3$ & Theorem~\ref{thm:sharpness}(a) ($x_k^n \in I_n$ and $K^{2\mathbf{1}}(I_n) = \partial\Delta^{n-1}$) \\
+\texttt{family\_B\_non\_polymatroidal} & $\forall n \ge 4$ & Theorem~\ref{thm:sharpness}(b) ($L_n$ non-polymatroidality) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact graded Betti numbers and generator counts for Family~A ($I_n$, $n = 3, 4$) and Family~B ($L_n$, $n = 4, 5, 6, 7, 8$). For $I_3, I_4, L_4, L_5$, every entry is verified directly by exact zero-float Koszul homology over both $\QQ$ and $\FF_2$ in \texttt{verify/verify\_zero\_float.py} (AST $=(0,0,0)$; also over $\FF_3, \FF_5$ for $I_3, I_4, L_4$). For $L_6, L_7, L_8$, every entry is verified by the exact linear-quotients colon-count formula (valid over every field $K$) in \texttt{verify/verify\_zero\_float.py} and cross-checked against the exact Hilbert-Poincar\'e series to $50$ digits in \texttt{verify/hp\_check.py} (\texttt{HP\_ALL\_PASS}). For $I_5$ ($|G(I_5)| = 125$), all $31$ critical multidegrees $\mathbf{1}+e_F$ ($F \neq \emptyset$) are verified directly in \texttt{verify\_zero\_float.py} and the full Betti identity~\eqref{eq:In_betti} is verified to $50$ digits in \texttt{hp\_check.py}.}
+\label{tab:betti}
+\small
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Ideal & $|G|$ & Reg. & Exact nonzero graded Betti numbers $(i,j) : \beta_{i,j}^S$ \\
+\midrule
+$I_3$ & $9$ & $4$ & $(0,3){:}9,\; (1,4){:}12,\; (2,5){:}3,\; \mathbf{(2,6){:}1}$ \\
+$I_4$ & $34$ & $5$ & $(0,4){:}34,\; (1,5){:}80,\; (2,6){:}64,\; (3,7){:}16,\; \mathbf{(3,8){:}1}$ \\
+\midrule
+$L_4$ & $7$ & $3$ & $(0,3){:}7,\; (1,4){:}10,\; (2,5){:}5,\; (3,6){:}1$ \\
+$L_5$ & $18$ & $3$ & $(0,3){:}18,\; (1,4){:}42,\; (2,5){:}39,\; (3,6){:}17,\; (4,7){:}3$ \\
+$L_6$ & $35$ & $3$ & $(0,3){:}35,\; (1,4){:}111,\; (2,5){:}150,\; (3,6){:}106,\; (4,7){:}39,\; (5,8){:}6$ \\
+$L_7$ & $59$ & $3$ & $(0,3){:}59,\; (1,4){:}235,\; (2,5){:}416,\; (3,6){:}410,\; (4,7){:}235,\; (5,8){:}74,\; (6,9){:}10$ \\
+$L_8$ & $91$ & $3$ & $(0,3){:}91,\; (1,4){:}435,\; (2,5){:}951,\; (3,6){:}1205,\; (4,7){:}945,\; (5,8){:}456,\; (6,9){:}125,\; (7,10){:}15$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:lean} delineates precisely what is formalized inside Lean~4.36.0 versus what is established in the manuscript and checked computationally: the entire universal combinatorial, polymatroidal, supermodular-gluing, saturation-induction, hollow-simplex witness, and sharpness non-polymatroidality machinery is machine-checked across all $n$ and $d$ in \texttt{lean/BandariHerzog.lean} with standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$. The homological algebra bridge (Hochster's upper Koszul formula~\eqref{eq:koszul_formula} from \cite{MS2005}, Lemma~\ref{lem:top_homology}, the $\skel_r(\Delta^{n-1})\setminus\{F\}$ boundary calculation in Theorem~\ref{thm:sharpness}(a), and the linear-quotients resolution implication from \cite{CH2003}) is proved explicitly in Sections~\ref{sec:koszul} and~\ref{sec:sharpness} and independently verified on exact instances over $\QQ, \FF_2, \FF_3, \FF_5$ in \texttt{verify/verify\_zero\_float.py} (Table~\ref{tab:betti}).
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have completely and unconditionally resolved the Bandari-Herzog Conjecture \cite[Conjecture~2.9]{BH2013} for all numbers of variables $n \ge 1$, all generator degrees $d \ge 0$, and every base field $K$ regardless of characteristic, establishing at the same time the strictly sharper top-syzygy characterization (Theorem~\ref{thm:main}), the all-dimension stability theorem for $I\mm^r$ resolving Bandari-Herzog $(*)$ and Bandari \cite{Bandari2024} (Theorem~\ref{thm:times_m}), the unmixedness-free primary-intersection criterion for componentwise polymatroidal ideals (Corollary~\ref{cor:comp_inter}), and two all-dimension sharpness families proving minimality of both homological degree $n-1$ and localization depth (Theorem~\ref{thm:sharpness}).
+
+\appendix
+
+\section{Reproducibility and Verification Coverage}
+\label{app:repro}
+
+The complete public MIT-licensed artifact repository is hosted at:
+\begin{center}
+\texttt{https://github.com/lluiseriksson/bandari-herzog-polymatroidal-localizations}
+\end{center}
+
+\subsection{Exact Layer-by-Layer Verification Scope}
+
+{\raggedright
+\begin{itemize}
+\item \textbf{Layer 1 (Pure-\texttt{Init} Lean~4.36.0):} The files \texttt{lean/BandariHerzog.lean} and \texttt{lean/AuditAxioms.lean} (toolchain \texttt{leanprover/lean4:v4.36.0}, with \texttt{warningAsError = true}) prove all 19 universal all-$n$, all-$d$ theorems listed in Table~\ref{tab:lean} with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero \texttt{Classical.choice}, and axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$, replayed by \texttt{leanchecker} in fresh-environment mode.
+\item \textbf{Layer 2 (Zero-Float Exact Arithmetic):} The script \texttt{verify/verify\_zero\_float.py} (self-audited AST $=(0,0,0)$: zero float literals, zero \texttt{float()} calls, zero floating-point library imports) verifies certificates C01 through C10 via exact \texttt{int} and \texttt{fractions.Fraction} Gaussian elimination over $\QQ$ and modular Gaussian elimination over $\FF_2, \FF_3, \FF_5$: Bandari-Herzog Example~2.10(a),(b),(c) (C01); exhaustive Betti tables of $I_3, I_4$ over $\QQ$ and $\FF_2$ plus all 31 critical multidegrees of $I_5$ (C02); $L_4,\dots,L_8$ linear-quotients orders, all codimension-$1$ localizations, codimension-$2$ failure at $\pp_{[n]\setminus\{2,4\}}$, and direct Koszul Betti cross-checks for $L_4, L_5$ (C03, C10); Lemma~\ref{lem:koszul_sat} equivalence on 10 ideals (C04); Edmonds duality, supermodular gluing, and upper-set membership on 16 diverse polymatroids in $n = 3,4,5,6$ (C05, C06); Theorem~\ref{thm:times_m} for $r = 1,2,3$ with positive and negative controls (C07); Corollary~\ref{cor:comp_inter} in $n = 4, 5$ (C08); and characteristic independence over $\QQ, \FF_2, \FF_3, \FF_5$ (C09). Outputs \texttt{certs/zero\_float\_certificate.json}.
+\item \textbf{Layer 3 (50-Digit High Precision):} The script \texttt{verify/hp\_check.py} (\texttt{mpmath}, 60-digit working precision, tolerance $10^{-50}$, \texttt{HP\_ALL\_PASS}) verifies exact Hilbert-Poincar\'e series identities for Family~A ($n = 3,\dots,8$) and Family~B ($n = 4,\dots,8$) at multiple rational evaluation points together with 50-digit generator density ratios.
+\item \textbf{Layer 4 (Pytest with Adversarial Controls):} The test suite \texttt{tests/test\_bandari\_herzog.py} (12 tests, \texttt{pytest -v -W error}) includes adversarial single-deletion hollow-simplex triggers, Bandari-Herzog Example~2.10 checks, non-linear-quotient ordering rejection, and prime-characteristic invariance checks over $\QQ, \FF_2, \FF_3, \FF_5, \FF_7$.
+\item \textbf{Layer 5 (TeX Parity, Figures, and Integrity):} The figure script \texttt{scripts/make\_figures.py} generates Figures~\ref{fig:betti} and~\ref{fig:lattice} from exact integer/\texttt{mpmath} data; \texttt{scripts/check\_tex\_parity.py} parses Table~\ref{tab:betti} and Table~\ref{tab:lean} directly from \texttt{paper/main.tex} and verifies exact match against \texttt{verify\_zero\_float.py} and \texttt{lean/AuditAxioms.lean}, as well as zero en-dash or em-dash characters in prose; \texttt{SHA256SUMS} covers all tracked LF-normalized files (enforced by \texttt{.gitattributes}).
+\end{itemize}
+}
+
+\subsection{Reproduction Commands}
+
+From the repository root on Linux (Python~3.12 with \texttt{mpmath}, \texttt{matplotlib}, \texttt{pytest}; Lean~4.36.0; TeX Live \texttt{pdflatex}):
+\begin{verbatim}
+cd lean && lake build && lake env lean AuditAxioms.lean \
+  && lake env leanchecker --fresh BandariHerzog && cd ..
+python3 verify/verify_zero_float.py
+python3 verify/hp_check.py
+pytest -v -W error tests/
+python3 scripts/make_figures.py
+python3 scripts/check_tex_parity.py
+sha256sum --check SHA256SUMS
+\end{verbatim}
+
+\begin{thebibliography}{99}
+
+\bibitem{Bandari2024}
+S.~Bandari, \emph{Polymatroidal ideals and linear resolution}, J.\ Algebraic Syst.\ \textbf{11} (2024), no.~2, 147-153.
+
+\bibitem{BH2013}
+S.~Bandari and J.~Herzog, \emph{Monomial localizations and polymatroidal ideals}, Eur.\ J.\ Combin.\ \textbf{34} (2013), no.~4, 752-763, arXiv:1206.3069.
+
+\bibitem{CH2003}
+A.~Conca and J.~Herzog, \emph{Castelnuovo-Mumford regularity of products of ideals}, Collect.\ Math.\ \textbf{54} (2003), no.~2, 137-152.
+
+\bibitem{Edmonds1970}
+J.~Edmonds, \emph{Submodular functions, matroids, and certain polyhedra}, in \emph{Combinatorial Structures and their Applications}, Gordon and Breach, New York, 1970, pp.~69-87.
+
+\bibitem{HH2002}
+J.~Herzog and T.~Hibi, \emph{Discrete polymatroids}, J.\ Algebraic Combin.\ \textbf{16} (2002), no.~3, 239-268.
+
+\bibitem{HH2011}
+J.~Herzog and T.~Hibi, \emph{Monomial Ideals}, Graduate Texts in Mathematics, vol.~260, Springer, London, 2011.
+
+\bibitem{HRV2013}
+J.~Herzog, A.~Rauf, and M.~Vladoiu, \emph{The stable set of associated prime ideals of a polymatroidal ideal}, J.\ Algebraic Combin.\ \textbf{37} (2013), no.~2, 289-312.
+
+\bibitem{HT2002}
+J.~Herzog and Y.~Takayama, \emph{Resolutions by mapping cones}, Homology Homotopy Appl.\ \textbf{4} (2002), no.~2, 277-294.
+
+\bibitem{MN2021}
+A.~Mafi and D.~Naderi, \emph{Linear resolutions and polymatroidal ideals}, Proc.\ Indian Acad.\ Sci.\ Math.\ Sci.\ \textbf{131} (2021), Paper No.~25, 1-15, arXiv:1810.07582.
+
+\bibitem{MS2005}
+E.~Miller and B.~Sturmfels, \emph{Combinatorial Commutative Algebra}, Graduate Texts in Mathematics, vol.~227, Springer, New York, 2005.
+
+\bibitem{Schrijver2003}
+A.~Schrijver, \emph{Combinatorial Optimization: Polyhedra and Efficiency}, Vol.~B, Springer, Berlin, 2003.
+
+\end{thebibliography}
+
+\end{document}

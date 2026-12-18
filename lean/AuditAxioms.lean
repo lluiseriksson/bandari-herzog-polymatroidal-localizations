@@ -1,0 +1,21 @@
+import BandariHerzog
+
+#print axioms BandariHerzog.subsetSum_modular
+#print axioms BandariHerzog.subsetSum_compl
+#print axioms BandariHerzog.exchange_step_trans
+#print axioms BandariHerzog.submodular_tight_union
+#print axioms BandariHerzog.submodular_tight_inter
+#print axioms BandariHerzog.submodular_implies_exchange
+#print axioms BandariHerzog.exchange_implies_submodular
+#print axioms BandariHerzog.exchange_implies_supermodular
+#print axioms BandariHerzog.exchange_implies_upper_set
+#print axioms BandariHerzog.tau_localization_eq
+#print axioms BandariHerzog.supermodular_gluing
+#print axioms BandariHerzog.gluing_saturation_is_polymatroidal
+#print axioms BandariHerzog.base_case_one
+#print axioms BandariHerzog.loc_of_polymatroid_is_polymatroid
+#print axioms BandariHerzog.times_m_power_polymatroidal
+#print axioms BandariHerzog.koszul_hollow_simplex_witness
+#print axioms BandariHerzog.family_A_non_polymatroidal
+#print axioms BandariHerzog.family_A_pure_power_and_koszul
+#print axioms BandariHerzog.family_B_non_polymatroidal
